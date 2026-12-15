@@ -95,14 +95,12 @@ SLAM Toolbox and Nav2, see
 
 ## Workshop image
 
-`.devcontainer/Dockerfile.workshop` builds an image for the MuJoCo stack alone:
-ROS 2 Jazzy, MuJoCo, SLAM Toolbox, Nav2 and RViz2 in the browser, with this
-workspace already built and no Gazebo. Build it from the repository root, for
-your own computer or for both amd64 and arm64:
+A ready-made image holds the MuJoCo stack alone: ROS 2 Jazzy, MuJoCo, SLAM
+Toolbox, Nav2 and RViz2 in the browser, with this workspace already built and
+no Gazebo. Pull it, on an Intel or AMD computer or an Apple Silicon Mac:
 
 ```bash
-docker build -f .devcontainer/Dockerfile.workshop -t mp4-workshop .
-docker buildx build --platform linux/amd64,linux/arm64 -f .devcontainer/Dockerfile.workshop -t mp4-workshop .
+docker pull ghcr.io/mangdangroboticsclub/mini-pupper-4-ros-workstation
 ```
 
 Start it and run the setup check, which starts the simulated robot and RViz2,
@@ -110,7 +108,7 @@ checks the simulator's topics and reports how fast this computer runs the
 simulation:
 
 ```bash
-docker run -it --rm -p 127.0.0.1:6082:6082 -e NOVNC_BIND=0.0.0.0 -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST mp4-workshop
+docker run -it --rm -p 127.0.0.1:6082:6082 -e NOVNC_BIND=0.0.0.0 -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ghcr.io/mangdangroboticsclub/mini-pupper-4-ros-workstation
 setup_check
 ```
 
@@ -122,6 +120,16 @@ themselves.
 Then open <http://localhost:6082/vnc.html?autoconnect=true&resize=scale>: RViz2
 shows a grid on a dark background, with the Displays panel on the left. Press
 **Ctrl-C** to end the check.
+
+To build the image yourself instead, from the repository root, for your own
+computer or for both amd64 and arm64:
+
+```bash
+docker build -f .devcontainer/Dockerfile.workshop -t mp4-workshop .
+docker buildx build --platform linux/amd64,linux/arm64 -f .devcontainer/Dockerfile.workshop -t mp4-workshop .
+```
+
+Then use `mp4-workshop` as the image's name in the `docker run` line above.
 
 ## 5. Build after editing source
 
