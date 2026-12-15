@@ -236,7 +236,7 @@ Visualization Manager:
     Enabled: true
     Name: Controller
   - Class: rviz_default_plugins/RobotModel
-    Name: Mini Pupper 4+
+    Name: Mini Pupper 4P
     Enabled: true
     Description Source: Topic
     Description Topic:
