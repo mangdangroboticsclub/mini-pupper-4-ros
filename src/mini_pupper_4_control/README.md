@@ -1,6 +1,6 @@
 # mini_pupper_4_control
 
-Use this package to control the Mini Pupper 4+ quadruped in Gazebo with the
+Use this package to control the Mini Pupper 4P quadruped in Gazebo with the
 Stanford walking gait. The C++ node converts velocity commands into desired
 joint trajectories for `ros2_control`; it does not drive physical motors.
 

@@ -2,7 +2,7 @@
 <package format="3">
   <name>mini_pupper_4_description</name>
   <version>0.1.0</version>
-  <description>Finalized Mini Pupper 4+ (SKU2) URDF, meshes, and visualization launch.</description>
+  <description>Finalized Mini Pupper 4P (SKU2) URDF, meshes, and visualization launch.</description>
   <maintainer email="husnainharis2002@gmail.com">SiIver Husky</maintainer>
   <license>Apache-2.0</license>
 

@@ -2,7 +2,7 @@
 <package format="3">
   <name>mini_pupper_4_navigation</name>
   <version>0.1.0</version>
-  <description>LD06, SLAM Toolbox, Nav2, and maze navigation for Mini Pupper 4+.</description>
+  <description>LD06, SLAM Toolbox, Nav2, and maze navigation for Mini Pupper 4P.</description>
   <maintainer email="husnainharis2002@gmail.com">SiIver Husky</maintainer>
   <license>Apache-2.0</license>
 

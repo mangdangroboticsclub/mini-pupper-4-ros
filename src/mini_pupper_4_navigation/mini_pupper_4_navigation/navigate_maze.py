@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Navigate to the exit platform in the Mini Pupper 4+ obstacle course."""
+"""Navigate to the exit platform in the Mini Pupper 4P obstacle course."""
 
 import math
 import signal

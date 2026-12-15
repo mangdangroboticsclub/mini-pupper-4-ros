@@ -1,6 +1,6 @@
 # mini_pupper_4_description
 
-Use this package to load the Mini Pupper 4+ URDF, publish its TF tree, and
+Use this package to load the Mini Pupper 4P URDF, publish its TF tree, and
 inspect the standing model in RViz2.
 
 ## Prerequisites

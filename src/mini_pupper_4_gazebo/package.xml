@@ -2,7 +2,7 @@
 <package format="3">
   <name>mini_pupper_4_gazebo</name>
   <version>0.1.0</version>
-  <description>Gazebo Harmonic simulation launch for the finalized Mini Pupper 4+ SKU2 model.</description>
+  <description>Gazebo Harmonic simulation launch for the finalized Mini Pupper 4P SKU2 model.</description>
   <maintainer email="husnainharis2002@gmail.com">SiIver Husky</maintainer>
   <license>Apache-2.0</license>
 

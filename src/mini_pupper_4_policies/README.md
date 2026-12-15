@@ -1,6 +1,6 @@
 # mini_pupper_4_policies
 
-Use this package to locate the Mini Pupper 4+ walking and get-up policy bundles
+Use this package to locate the Mini Pupper 4P walking and get-up policy bundles
 from another ROS 2 package. This package installs policy data and calibration
 contracts only. It does not provide ROS 2 nodes, an inference runtime, or a
 motor driver.
@@ -86,7 +86,7 @@ data; it does not run inference or move a robot.
    connecting actuators.
 9. Validate the complete pipeline in simulation before a physical test.
 
-The contracts use Mini Pupper 4+ SKU2 conventions. Do not transfer a policy to
+The contracts use Mini Pupper 4P SKU2 conventions. Do not transfer a policy to
 another robot without adapting and validating its observations, actions,
 calibration, and limits.
 

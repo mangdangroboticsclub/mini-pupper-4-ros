@@ -1,4 +1,4 @@
-# Control Mini Pupper 4+ and solve the maze
+# Control Mini Pupper 4P and solve the maze
 
 Follow these steps to drive the robot in Gazebo with a keyboard or ROS 2 topic,
 then navigate the LiDAR maze. Do not use this controller to drive physical

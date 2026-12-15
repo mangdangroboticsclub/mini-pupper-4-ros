@@ -1,6 +1,6 @@
 # mini_pupper_4_navigation
 
-Use this package to run LiDAR SLAM and Nav2 on the Mini Pupper 4+ maze in
+Use this package to run LiDAR SLAM and Nav2 on the Mini Pupper 4P maze in
 Gazebo, or to connect the same navigation stack to a compatible physical robot.
 
 ## Prerequisites

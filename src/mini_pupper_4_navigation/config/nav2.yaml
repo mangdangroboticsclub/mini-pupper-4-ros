@@ -1,4 +1,4 @@
-# Nav2 (Jazzy) for Mini Pupper 4+ maze navigation.
+# Nav2 (Jazzy) for Mini Pupper 4P maze navigation.
 # Adapted from ros2jazzympv2/mini_pupper_navigation/param/mp4_room.yaml.
 # The Stanford Gazebo controller consumes /cmd_vel directly; no velocity scaler.
 # The robot walks sideways, so DWB and AMCL are holonomic.

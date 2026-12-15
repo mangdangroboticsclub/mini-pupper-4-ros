@@ -1,6 +1,6 @@
 # ROS 2 and noVNC guide
 
-Use this guide to operate the ROS 2 Jazzy workspace, run Mini Pupper 4+
+Use this guide to operate the ROS 2 Jazzy workspace, run Mini Pupper 4P
 simulations, and control Gazebo and RViz2 through a browser. Use the Stanford
 controller only in Gazebo; do not connect it to physical motors.
 

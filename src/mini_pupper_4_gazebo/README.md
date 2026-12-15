@@ -1,6 +1,6 @@
 # mini_pupper_4_gazebo
 
-Use this package to run the Mini Pupper 4+ in Gazebo Sim with ROS 2 Jazzy.
+Use this package to run the Mini Pupper 4P in Gazebo Sim with ROS 2 Jazzy.
 Start the basic launch to inspect the model. Start the Stanford or maze launch
 for controlled locomotion.
 
