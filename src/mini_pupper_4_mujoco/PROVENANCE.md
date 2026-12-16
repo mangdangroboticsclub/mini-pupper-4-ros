@@ -1,13 +1,13 @@
 # Provenance
 
-The Python modules and the launch file in this package are new workshop
+The Python modules and the launch file in this package are new
 code under the Apache-2.0 license in `LICENSE`. They use the following sources.
 
 ## Robot and servo model
 
 The MuJoCo robot model of the SKU2, the fitted MD-300 servo model, the servo
 calibration contract and the measured data behind them come from
-[mini_pupper_4_sim](https://github.com/mangdangroboticsclub/mini_pupper_4_sim)
+[mini-pupper-4-sim](https://github.com/mangdangroboticsclub/mini-pupper-4-sim)
 at tag `v0.2.0` (Apache-2.0). They are not copied into this package: `sim.py`
 loads them from the installed `mp4_sim` Python package. The model is built the
 same way as in `play.py` of the
@@ -27,7 +27,7 @@ mesh (see `mini_pupper_4_description/PROVENANCE.md`).
 ## RL walker
 
 The walking policy and its observation and action code come from
-[mini_pupper_4_rl](https://github.com/mangdangroboticsclub/mini_pupper_4_rl)
+[mini-pupper-4-rl](https://github.com/mangdangroboticsclub/mini-pupper-4-rl)
 at commit `64021d25e2c31798e64d59916ecb94ed6aa60041` (Apache-2.0): the policy
 file through `mini_pupper_4_policies`, the code through the installed `mp4_rl`
 Python package. See `mini_pupper_4_rl_walker/PROVENANCE.md`.

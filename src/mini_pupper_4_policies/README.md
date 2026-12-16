@@ -2,20 +2,17 @@
 
 Use this package to locate the Mini Pupper 4P walking and get-up policy bundles
 from another ROS 2 package. This package installs policy data and calibration
-contracts only. It does not provide ROS 2 nodes, an inference runtime, or a
-motor driver.
+contracts only. In this repository,
+[`mini_pupper_4_rl_walker`](../mini_pupper_4_rl_walker/README.md) runs both
+policies behind `/cmd_vel`, and on the robot
+[`mini_pupper_4_driver`](../mini_pupper_4_driver/README.md) connects it to the
+servos.
 
 ## Prerequisites
 
-Build and source the workspace:
-
-```bash
-build_ws
-source ~/ros2_ws/install/setup.bash
-```
-
-Provide a separate inference application and hardware or simulation interface.
-Do not use `ros2 run` to execute the policy files directly.
+The workstation image has the workspace built. After changing the source,
+rebuild as in [Develop in a container](../../docs/develop.md). The policy files
+are data: they don't run with `ros2 run`.
 
 ## Choose a policy
 
@@ -86,7 +83,7 @@ data; it does not run inference or move a robot.
    connecting actuators.
 9. Validate the complete pipeline in simulation before a physical test.
 
-The contracts use Mini Pupper 4P SKU2 conventions. Do not transfer a policy to
+The contracts use the Mini Pupper 4P's conventions. Do not transfer a policy to
 another robot without adapting and validating its observations, actions,
 calibration, and limits.
 
@@ -113,6 +110,8 @@ checks, and actuator code in the consumer package.
    motors are active without a reviewed transition controller.
 
 ## Test bundle integrity
+
+After a `colcon build` (the workstation image's own build leaves the tests out):
 
 ```bash
 cd ~/ros2_ws

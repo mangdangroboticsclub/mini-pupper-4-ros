@@ -1,6 +1,6 @@
 # Asset provenance
 
-Imported from [mangdangroboticsclub/mini_pupper_4_sim](https://github.com/mangdangroboticsclub/mini_pupper_4_sim)
+Imported from [mangdangroboticsclub/mini-pupper-4-sim](https://github.com/mangdangroboticsclub/mini-pupper-4-sim)
 at commit `775bf06be9dcfcaf679d72aed88797bee606c165` (`v0.2.0`-era finalized assets).
 
 | Destination | Source |

@@ -1,11 +1,15 @@
 # mini_pupper_4_navigation
 
 Use this package to run LiDAR SLAM and Nav2 on the Mini Pupper 4P maze in
-Gazebo, or to connect the same navigation stack to a compatible physical robot.
+Gazebo. Its `slam.launch.py` is also the SLAM layer of the stack in
+[`mini_pupper_4_bringup`](../mini_pupper_4_bringup/README.md), and its
+`navigation.launch.py` the Nav2 of `mini_pupper_4_mujoco`'s maze launch; each
+passes its own parameters files.
 
 ## Prerequisites
 
-Build and source the workspace:
+Gazebo runs in VS Code's dev container ([The robot in Gazebo](../../docs/gazebo.md)),
+not in the workstation image. In it, build and source the workspace:
 
 ```bash
 build_ws
@@ -47,7 +51,7 @@ Select another already running RViz2 display:
 ros2 launch mini_pupper_4_navigation maze.launch.py rviz_display:=:100
 ```
 
-The world uses the supplied `Obstacle Course C.stl` geometry, scaled from
+The world uses `mini_pupper_4_gazebo/meshes/obstacle_course_c.stl`, scaled from
 millimetres to its actual 1.5 m by 0.75 m size. It includes the original ramps
 and raised sections for both visualization and collision.
 
@@ -138,82 +142,15 @@ ros2 launch mini_pupper_4_navigation slam.launch.py \
 Use `start_lidar:=false` when Gazebo or another driver already publishes
 `/scan`. Set `use_sim_time` to match the robot or simulator clock.
 
-## Start physical-robot navigation
+## On the robot
 
-Use the robot's own base, odometry, TF, and LiDAR support. Verify incoming data
-before starting Nav2:
-
-```bash
-ros2 topic echo /joint_states --once
-ros2 topic echo /odom --once
-ros2 topic echo /scan --once
-ros2 topic echo /tf --once
-```
-
-Start SLAM, the physical LD06 driver, and Nav2:
-
-```bash
-ros2 launch mini_pupper_4_navigation navigation.launch.py \
-  port:=/dev/ttyAMA2 use_sim_time:=false rviz:=true
-```
-
-The default port is `/dev/ttyAMA2`. For a USB adapter:
-
-```bash
-ros2 launch mini_pupper_4_navigation navigation.launch.py \
-  port:=/dev/ttyUSB0 use_sim_time:=false rviz:=true
-```
-
-When the LiDAR driver is already running:
-
-```bash
-ros2 launch mini_pupper_4_navigation navigation.launch.py \
-  start_lidar:=false use_sim_time:=false rviz:=true
-```
-
-The robot base must provide:
-
-- `/joint_states` for `robot_state_publisher`;
-- `/odom` and `odom -> base_link` TF;
-- a `geometry_msgs/msg/Twist` command input compatible with `/cmd_vel`;
-- an independent motor timeout.
-
-Do not start duplicate base, odometry, TF, or LiDAR publishers.
-
-## Run the LD06 driver separately
-
-On a Linux host with the LiDAR attached:
-
-```bash
-source ~/ros2_ws/install/setup.bash
-ros2 launch mini_pupper_4_navigation lidar.launch.py port:=/dev/ttyUSB0
-```
-
-The driver uses:
-
-- package `ldlidar_stl_ros2`;
-- executable `ldlidar_stl_ros2_node`;
-- product `LDLiDAR_LD06`;
-- topic `/scan`;
-- frame `lidar_link`;
-- baud rate `230400`.
-
-The launch file also publishes static `base_link -> lidar_link` TF. Avoid a
-duplicate static transform when another robot description provides it.
-
-The portable Dev Container does not map physical serial devices. Use the Linux
-robot LAN profile or run the driver on the robot. Follow the
-[network setup guide](../../docs/cross_platform_and_robot_lan.md).
-
-Check the scan frame:
-
-```bash
-ros2 topic echo /scan --once --field header
-```
+On the Mini Pupper 4P, SLAM, Nav2 and the LD06 driver run on the robot's
+Raspberry Pi as layers of the stack, with the robot's own parameters files:
+see [`mini_pupper_4_bringup`](../mini_pupper_4_bringup/README.md#run-on-the-robot).
 
 ## Configure Nav2 and collision stopping
 
-Edit `config/nav2.yaml`, then rebuild and restart the stack:
+Edit `config/nav2.yaml`, then rebuild and restart the maze:
 
 ```bash
 build_ws
@@ -223,34 +160,20 @@ source ~/ros2_ws/install/setup.bash
 The configuration includes:
 
 - holonomic DWB control with forward, lateral, and yaw commands;
-- AMCL using `/scan`;
 - Smac 2D planning;
 - a velocity smoother;
-- parameters for an optional Collision Monitor;
+- the Collision Monitor;
 - fixed 6 m global costmap bounds using `/map_for_navigation`.
 
-The supplied launch files do not start Collision Monitor. Do not rely on its
-configuration for protection unless you start and activate it separately.
-
-To enable Collision Monitor for simulation, keep Nav2 running and use another
-sourced terminal:
+`navigation.launch.py` starts the Collision Monitor with Nav2's other servers
+(through Nav2's own `navigation_launch.py`), and the lifecycle manager activates
+it. Check it with:
 
 ```bash
-ros2 run nav2_collision_monitor collision_monitor --ros-args \
-  --params-file ~/ros2_ws/src/mini_pupper_4_navigation/config/nav2.yaml \
-  -p use_sim_time:=true
-```
-
-For a physical robot, omit `-p use_sim_time:=true` or set it to `false`.
-Configure and activate the lifecycle node:
-
-```bash
-ros2 lifecycle set /collision_monitor configure
-ros2 lifecycle set /collision_monitor activate
 ros2 lifecycle get /collision_monitor
 ```
 
-Continue only when it reports `active [3]`. When active, Collision Monitor
+When it reports `active [3]`, the Collision Monitor
 reads `cmd_vel_smoothed` and writes `cmd_vel`. Its stop polygon is:
 
 ```text
@@ -307,8 +230,7 @@ colcon test-result --verbose
 2. Confirm the robot is localized in `map`.
 3. Confirm no other node publishes `/cmd_vel`.
 4. Confirm Gazebo physics is unpaused.
-5. If you enabled Collision Monitor, inspect its lifecycle state and stop
-   events.
+5. Inspect the Collision Monitor's lifecycle state and stop events.
 
 ### LiDAR does not appear
 
@@ -321,7 +243,7 @@ colcon test-result --verbose
 ### Commands expire
 
 Check publisher rates, velocity-smoother timeout, and the robot base's motor
-timeout. If enabled, also check Collision Monitor state. Do not extend safety
+timeout, and the Collision Monitor's state. Do not extend safety
 timeouts without reviewing the complete motion system.
 
 See [PROVENANCE.md](PROVENANCE.md) for source attribution and license scope.

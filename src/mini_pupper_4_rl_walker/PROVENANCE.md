@@ -1,12 +1,12 @@
 # Provenance
 
-The Python modules and the test script in this package are new workshop code
+The Python modules and the test script in this package are new code
 under the Apache-2.0 license in `LICENSE`. They use the following sources.
 
 ## Policy
 
 The walking and get-up policies are the SKU2 walker and get-up from
-[mini_pupper_4_rl](https://github.com/mangdangroboticsclub/mini_pupper_4_rl)
+[mini-pupper-4-rl](https://github.com/mangdangroboticsclub/mini-pupper-4-rl)
 at commit `64021d25e2c31798e64d59916ecb94ed6aa60041` (Apache-2.0). The node
 loads them from `mini_pupper_4_policies/policies/walker/` and
 `policies/getup/`, where they were copied byte-for-byte; see that package's

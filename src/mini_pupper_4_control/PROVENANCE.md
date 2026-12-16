@@ -15,5 +15,5 @@ The gait was ported from `mangdangroboticsclub/StanfordQuadruped`, whose MIT
 license is retained in `licenses/StanfordQuadruped-MIT.txt`.
 
 The ROS 2 node, calibrated tick-to-URDF mapping, launch integration, and tests
-are new workshop code. The calibrated constants match
+are new code. The calibrated constants match
 `mini_pupper_4_policies/policies/walker/sku2_contract.json`.

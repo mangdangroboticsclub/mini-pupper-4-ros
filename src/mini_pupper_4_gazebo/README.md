@@ -6,7 +6,8 @@ for controlled locomotion.
 
 ## Prerequisites
 
-Build and source the workspace:
+Gazebo runs in VS Code's dev container ([The robot in Gazebo](../../docs/gazebo.md)),
+not in the workstation image. In it, build and source the workspace:
 
 ```bash
 build_ws
@@ -108,7 +109,7 @@ collision geometry. The source STL uses millimetres; the world scales it to
 1.5 m by 0.75 m and centers it at the origin. Its walls, ramps, and raised
 platforms are preserved.
 
-For the complete maze with SLAM and Nav2, use:
+`mini_pupper_4_navigation`'s maze launch adds SLAM Toolbox and Nav2 to this world:
 
 ```bash
 ros2 launch mini_pupper_4_navigation maze.launch.py
@@ -131,21 +132,11 @@ xacro src/mini_pupper_4_gazebo/urdf/mini_pupper_4_gazebo.urdf.xacro \
 Run this command from the host checkout only when `xacro` is installed there;
 otherwise use the corresponding path under `~/ros2_ws/src/` in the container.
 
-## Connect a physical LD06
+## The real LD06
 
-The `lidar` launch option is simulated. For physical hardware, use a Linux host
-with direct serial access and run:
-
-```bash
-source ~/ros2_ws/install/setup.bash
-ros2 launch mini_pupper_4_navigation lidar.launch.py port:=/dev/ttyUSB0
-```
-
-The driver uses 230400 baud. Select the actual device, commonly
-`/dev/ttyAMA2` on the robot or `/dev/ttyUSB0` for a USB adapter, and set only
-its required permissions. Follow the
-[network setup guide](../../docs/cross_platform_and_robot_lan.md) before
-connecting hardware.
+The `lidar` launch option is simulated. On the Mini Pupper 4P the LD06 runs on
+the robot's Raspberry Pi with the rest of the stack: see
+[`mini_pupper_4_bringup`](../mini_pupper_4_bringup/README.md#run-on-the-robot).
 
 ## Inspect simulation data
 

@@ -1,15 +1,15 @@
 # mini_pupper_4_driver
 
-Use this package on the robot's Raspberry Pi to run the Mini Pupper 4 SKU2
+Use this package on the robot's Raspberry Pi to run the Mini Pupper 4P
 with the same ROS topics as the MuJoCo simulator in `mini_pupper_4_mujoco`.
 The `driver` node talks to the ESP32 servo board over the robot runner's link
-from [mini_pupper_4_rl](https://github.com/mangdangroboticsclub/mini_pupper_4_rl):
+from [mini-pupper-4-rl](https://github.com/mangdangroboticsclub/mini-pupper-4-rl):
 it publishes the joint angles and the IMU, and sends the locomotion node's
 joint targets to the servos. The link, the checks before arming, the gyro bias,
 the stand ramp, the safe stop and the firmware watch are the runner's own code,
 imported from the `mp4_rl` Python package.
 
-The driver has walked an SKU2 robot under Nav2 with the RL walker. Start it
+The driver has walked a Mini Pupper 4P under Nav2 with the RL walker. Start it
 publish-only first, with the robot on a stand, and keep an e-stop at hand
 (`ros2 topic pub --once /estop std_msgs/msg/Bool "{data: true}"`).
 
@@ -28,8 +28,8 @@ without sending anything:
 - **Streaming**: the board sends a state frame at 200 Hz from power-on (the
   runner's own firmware).
 - **Session**: the board is silent until the Pi sends a frame (the RL link of
-  [minipupper_4_mcu](https://github.com/mangdangroboticsclub/minipupper_4_mcu),
-  branch `firmware-dev`). The first frame opens a session: the board takes the
+  [mini-pupper-4-mcu](https://github.com/mangdangroboticsclub/mini-pupper-4-mcu)).
+  The first frame opens a session: the board takes the
   robot from its own gait, holds the servos where they are, and starts sending
   state frames. About 2 s without a frame from the Pi end the session: the
   servos go limp, then the board stands the robot up by itself. This firmware
@@ -172,15 +172,15 @@ The contract's path and sha256 are logged at start.
 ## Run the tests
 
 The tests run without ROS and without a robot, against two fake servo boards:
-the streaming one in the tests of `mini_pupper_4_rl`, and
+the streaming one in the tests of `mini-pupper-4-rl`, and
 `test/fake_firmware_dev.py`, which adds the session rules to it. They need a
-checkout of `mini_pupper_4_rl` at the commit the `mp4-rl` package was
+checkout of `mini-pupper-4-rl` at the commit the `mp4-rl` package was
 installed from, numpy, pyserial and pytest:
 
 ```bash
-git clone https://github.com/mangdangroboticsclub/mini_pupper_4_rl.git ~/mini_pupper_4_rl
-git -C ~/mini_pupper_4_rl checkout 64021d25e2c31798e64d59916ecb94ed6aa60041
-MP4_RL_REPO=~/mini_pupper_4_rl python3 -m pytest -q ~/ros2_ws/src/mini_pupper_4_driver/test
+git clone https://github.com/mangdangroboticsclub/mini-pupper-4-rl.git ~/mini-pupper-4-rl
+git -C ~/mini-pupper-4-rl checkout 64021d25e2c31798e64d59916ecb94ed6aa60041
+MP4_RL_REPO=~/mini-pupper-4-rl python3 -m pytest -q ~/ros2_ws/src/mini_pupper_4_driver/test
 ```
 
 The fake boards run in real time in the test process; the suite takes about
