@@ -65,7 +65,7 @@ script's options and the link: [`mini_pupper_4_bringup`](src/mini_pupper_4_bring
 | [`mini_pupper_4_rl_walker`](src/mini_pupper_4_rl_walker/README.md) | The learned walker and get-up behind `cmd_vel` |
 | [`mini_pupper_4_policies`](src/mini_pupper_4_policies/README.md) | The trained walking and get-up policies |
 | [`mini_pupper_4_navigation`](src/mini_pupper_4_navigation/README.md) | The SLAM launch file the stack uses, and the Gazebo maze's navigation |
-| [`mini_pupper_4_nav_plugins`](src/mini_pupper_4_nav_plugins/README.md) | A Nav2 progress checker that reads the SLAM map |
+| [`mini_pupper_4_nav_plugins`](src/mini_pupper_4_nav_plugins/README.md) | A Nav2 progress checker that follows the robot's pose on the SLAM map |
 | [`mini_pupper_4_description`](src/mini_pupper_4_description/README.md) | The robot's URDF and frames |
 | [`mini_pupper_4_control`](src/mini_pupper_4_control/README.md) | The classic Stanford trot |
 | [`mini_pupper_4_gazebo`](src/mini_pupper_4_gazebo/README.md) | The robot in Gazebo Sim (the repository's earlier simulation) |
@@ -80,9 +80,9 @@ colcon build
 source install/setup.bash
 ```
 
-Each package's README says how to run its tests.
+[Develop in a container](docs/develop.md) says how to run the tests.
 
-[Develop in a container](docs/develop.md) has the ways to get such a container: the workstation image with `src/`
+It also has the ways to get such a container: the workstation image with `src/`
 mounted, VS Code's Dev Containers, or building the image yourself.
 
 ## What is where

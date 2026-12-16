@@ -23,8 +23,8 @@ colcon build
 source install/setup.bash
 ```
 
-Build without `--symlink-install`: the image's own build was made without it, and colcon can't switch an existing build
-over. The build stays in the container and goes with it; your source stays on your computer.
+Build without `--symlink-install`: the image's own build was made without it, and a symlinked build on top of it
+doesn't work reliably. The build stays in the container and goes with it; your source stays on your computer.
 
 Open more terminals into the same container with:
 
@@ -55,12 +55,12 @@ The same works for `mini_pupper_4_mujoco` and `mini_pupper_4_rl_walker`. The dri
 
 ## VS Code's dev container
 
-The repository's `.devcontainer/devcontainer.json` builds a development image with Gazebo Sim, `ros2_control` and the
-lidar's driver, and mounts your `src/`. [The robot in Gazebo](gazebo.md) says how to open it and
+The repository's `.devcontainer/devcontainer.json` builds a development image with Gazebo Sim and `ros2_control`, and
+mounts your `src/`. [The robot in Gazebo](gazebo.md) says how to open it and
 what runs there. It doesn't have MuJoCo or the learned walker's runtime, so the stack's launch files fail in it; use the
 workstation image for those.
 
-In it, `build_ws` imports the third-party packages listed in `.devcontainer/minipupper.repos`, installs the workspace's
+In it, `build_ws` imports the third-party packages listed in `.devcontainer/minipupper.repos` (the lidar's driver), installs the workspace's
 declared dependencies and builds it. After changing what the image installs, run **Dev Containers: Rebuild Container
 Without Cache**:
 
@@ -84,6 +84,7 @@ name in the `docker run` lines.
 
 ## The browser desktop
 
-`start_vnc` starts the desktop that RViz draws on (`setup_check` starts it too) and prints its address. It has no
+`start_vnc` starts the desktop that RViz draws on (`setup_check` starts it too) and prints its address; the Gazebo
+desktop it also mentions, on port 6080, is the dev container's. It has no
 password: the `-p 127.0.0.1:6082:6082` in the `docker run` lines keeps it to your own computer. When it doesn't open,
 its logs are in `~/.ros/log/`: `rviz-Xvfb.log`, `rviz-x11vnc.log` and `rviz-websockify.log`.

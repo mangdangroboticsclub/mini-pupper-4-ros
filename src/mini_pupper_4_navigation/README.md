@@ -3,8 +3,8 @@
 Use this package to run LiDAR SLAM and Nav2 on the Mini Pupper 4P maze in
 Gazebo. Its `slam.launch.py` is also the SLAM layer of the stack in
 [`mini_pupper_4_bringup`](../mini_pupper_4_bringup/README.md), and its
-`navigation.launch.py` the Nav2 of `mini_pupper_4_mujoco`'s maze launch; each
-passes its own parameters files.
+`navigation.launch.py` (SLAM and Nav2) is what `mini_pupper_4_mujoco`'s maze
+launch starts with `nav:=true`; each passes its own parameters files.
 
 ## Prerequisites
 
@@ -185,14 +185,7 @@ and stop-publication timeouts are both 2.0 seconds. It cannot stop another
 publisher that writes directly to `/cmd_vel`. Keep the robot base's motor
 timeout independent of these ROS 2 settings.
 
-Collision Monitor is not an emergency stop. Before moving hardware:
-
-1. Support the robot and clear its surroundings.
-2. Confirm `/joint_states`, `/odom`, TF, and `/scan` are live.
-3. Confirm the base accepts `/cmd_vel` or adjust `cmd_vel_out_topic`.
-4. Test the base's independent motor timeout.
-5. Run only one motion commander.
-6. Provide a physical emergency stop.
+The Collision Monitor is not an emergency stop.
 
 ## Test the package
 

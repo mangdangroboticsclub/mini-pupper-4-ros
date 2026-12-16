@@ -12,7 +12,8 @@ Docker.
 
 1. Clone this repository and open it in VS Code.
 2. Run **Dev Containers: Reopen in Container** from the Command Palette and select **Mini Pupper 4 - Portable
-   Simulation**.
+   Simulation**. (The two "Robot LAN" profiles in the list are from the repository's earlier way of reaching a robot;
+   the Mini Pupper 4P is reached with `robot_link` from the workstation image.)
 3. Wait for the image to build and for `build_ws` to build the workspace. The first time takes a while: the image
    alone took about 23 minutes on our computer.
 4. Open **Terminal → New Terminal**.
@@ -28,7 +29,8 @@ desktops open in the browser: Gazebo at <http://localhost:6080/vnc.html?autoconn
 ros2 launch mini_pupper_4_gazebo gazebo.launch.py run_immediately:=true rviz:=true
 ```
 
-The robot stands in Gazebo's world, and RViz2 shows its model and frames. `Ctrl-C` stops it.
+Gazebo shows the robot in its world and RViz2 its model. Nothing controls the joints in this launch, so the robot
+sinks to the ground when the physics runs; the next launch walks it. `Ctrl-C` stops it.
 
 ## Walk with the Stanford trot
 
@@ -58,3 +60,6 @@ The robot walks while commands keep coming, at least every 0.5 seconds, and goes
 same `stanford_locomotion` node is the `gait:=classic` of the MuJoCo stack. The
 [control package](../src/mini_pupper_4_control/README.md) has its parameters, and the
 [Gazebo package](../src/mini_pupper_4_gazebo/README.md) the world and the launch options.
+
+Type the keys into the terminal running the keyboard tool, not into the noVNC window. For SLAM and Nav2 in the
+Gazebo maze, see the [navigation package](../src/mini_pupper_4_navigation/README.md).
