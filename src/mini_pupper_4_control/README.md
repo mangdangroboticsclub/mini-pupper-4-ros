@@ -4,9 +4,15 @@ Use this package to control the Mini Pupper 4P quadruped in Gazebo with the
 Stanford walking gait. The C++ node converts velocity commands into desired
 joint trajectories for `ros2_control`; it does not drive physical motors.
 
+The same node, `stanford_locomotion`, is the classic gait of the MuJoCo stack:
+`gait:=classic` in [`mini_pupper_4_bringup`](../mini_pupper_4_bringup/README.md)
+and `locomotion:=stanford` in [`mini_pupper_4_mujoco`](../mini_pupper_4_mujoco/README.md).
+This README covers it in Gazebo.
+
 ## Prerequisites
 
-Build and source the ROS 2 Jazzy workspace:
+Gazebo runs in VS Code's dev container ([The robot in Gazebo](../../docs/gazebo.md)),
+not in the workstation image. In it, build and source the workspace:
 
 ```bash
 build_ws

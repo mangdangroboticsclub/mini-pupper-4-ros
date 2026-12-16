@@ -1,6 +1,6 @@
 # mini_pupper_4_nav_plugins
 
-Nav2 plugins for the Mini Pupper 4.
+Nav2 plugins for the Mini Pupper 4P.
 
 ## MapProgressChecker
 
@@ -37,8 +37,9 @@ If the transform cannot be looked up, or the pose is older than
 in the log at most every 5 s. A pose that is frozen would otherwise look like a
 robot that doesn't move.
 
-The robot's Nav2 files in `mini_pupper_4_bringup/config` and the simulation's
-Nav2 file for the RL walker use it.
+The RL walker's Nav2 files use it: `nav2_rl_robot*.yaml` in
+`mini_pupper_4_bringup/config` and `nav2_rl_walker.yaml` in
+`mini_pupper_4_mujoco/config`.
 
 ## Build
 

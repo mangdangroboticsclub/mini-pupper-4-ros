@@ -5,12 +5,8 @@ inspect the standing model in RViz2.
 
 ## Prerequisites
 
-Build and source the ROS 2 Jazzy workspace:
-
-```bash
-build_ws
-source ~/ros2_ws/install/setup.bash
-```
+The workstation image and the dev container both have the workspace built. After
+changing the source, rebuild as in [Develop in a container](../../docs/develop.md).
 
 ## Visualize the robot
 
@@ -21,12 +17,12 @@ source ~/ros2_ws/install/setup.bash
 ros2 launch mini_pupper_4_description visualization.launch.py rviz:=true
 ```
 
-Open RViz2 when using the Dev Container:
+Open RViz2 in the browser (in the workstation image, run `start_vnc` first):
 
 <http://localhost:6082/vnc.html?autoconnect=true&resize=scale>
 
 The supplied RViz2 configuration uses `base_link` as its fixed and target
-frame. It displays the robot model, TF, and joint states.
+frame. It displays the robot model.
 
 The launch file starts:
 
@@ -93,8 +89,7 @@ ros2 topic list | grep '^/tf'
 - `urdf/sku_2_urdf_fixed.urdf`: robot links, joints, and mesh references.
 - `meshes/`: original collision STL geometry plus 36 colored visual parts in
   `meshes/parts/`, referenced through
-  `package://mini_pupper_4_description/meshes/`. The yellow, dark, and gray
-  material palette matches the SKU2 model in `mpx-sandbox`. The six
+  `package://mini_pupper_4_description/meshes/`. The six
   `meshes/parts/acc_*.stl` files are the front display and the Raspberry Pi,
   and `meshes/parts/display_face.dae` with `screen_face.png` is the face on
   the display's screen; `mini_pupper_4_mujoco`'s
@@ -106,13 +101,16 @@ ros2 topic list | grep '^/tf'
 
 ## Test the package
 
+After a `colcon build` (the workstation image's own build leaves the tests out):
+
 ```bash
 cd ~/ros2_ws
 colcon test --packages-select mini_pupper_4_description
 colcon test-result --verbose
 ```
 
-For simulated locomotion, use `mini_pupper_4_control`. For a physical robot,
-use its calibrated hardware driver and safety controls.
+The simulated robot is in `mini_pupper_4_mujoco`, the gaits in
+`mini_pupper_4_rl_walker` and `mini_pupper_4_control`, and the robot's driver in
+`mini_pupper_4_driver`.
 
 See [PROVENANCE.md](PROVENANCE.md) for source attribution and license scope.

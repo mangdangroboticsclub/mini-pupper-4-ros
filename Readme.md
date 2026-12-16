@@ -1,233 +1,95 @@
 # Mini Pupper 4P ROS 2
 
-Use this workspace to build ROS 2 Jazzy packages, simulate Mini Pupper 4P, and
-connect to a physical robot. Run the software in the supplied Dev Containers;
-no host ROS 2 installation is needed.
+The ROS 2 Jazzy stack for the Mini Pupper 4P: walking, odometry, lidar SLAM and Nav2 navigation, the same in a MuJoCo
+simulation and on the robot. Walking is a choice behind one `cmd_vel`: a learned walking policy (the default) or the
+classic Stanford trot. On the robot it all starts with one command on its Raspberry Pi, and a laptop watches it and
+sends it goals in RViz.
 
-## Choose a task
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/media/course_sim.gif" alt="The simulated robot crossing the course and climbing onto the platform, below the map it builds"></td>
+<td align="center" width="50%"><img src="docs/media/robot_map_course.gif" alt="The robot finding its way through a walled course, beside the map it builds in RViz"></td>
+</tr>
+<tr>
+<td align="center">In simulation</td>
+<td align="center">On the robot</td>
+</tr>
+</table>
 
-| Task | Guide |
-| --- | --- |
-| Open the workspace and learn ROS 2 and noVNC | [ROS 2 and noVNC guide](docs/ros2_and_novnc_guide.md) |
-| Drive the simulated robot and solve the maze | [Control and maze quickstart](docs/quickstart_control_and_maze.md) |
-| Connect to a physical Mini Pupper | [Network setup](docs/cross_platform_and_robot_lan.md) |
-| Visualize the robot model | [Description package](src/mini_pupper_4_description/README.md) |
-| Configure Gazebo | [Gazebo package](src/mini_pupper_4_gazebo/README.md) |
-| Control simulated walking | [Control package](src/mini_pupper_4_control/README.md) |
-| Configure LiDAR, SLAM, or Nav2 | [Navigation package](src/mini_pupper_4_navigation/README.md) |
-| Locate trained policy assets | [Policies package](src/mini_pupper_4_policies/README.md) |
-| Simulate the maze in MuJoCo | [MuJoCo package](src/mini_pupper_4_mujoco/README.md) |
-| Assemble the autonomy stack layer by layer | [Bringup package](src/mini_pupper_4_bringup/README.md) |
-| Run the robot's servo board from ROS 2 | [Driver package](src/mini_pupper_4_driver/README.md) |
-| Walk the robot on Nav2 goals with one command | [Robot start](src/mini_pupper_4_bringup/README.md#start-the-robot-with-one-command) |
-| Check Nav2's progress on the SLAM map | [Nav2 plugins package](src/mini_pupper_4_nav_plugins/README.md) |
-| Run the MuJoCo stack without VS Code | [Workshop image](#workshop-image) |
+## Try it in simulation
 
-## 1. Install the required tools
-
-Install:
-
-- [Visual Studio Code](https://code.visualstudio.com/)
-- Microsoft's **Dev Containers** extension
-- Docker Desktop on Windows/macOS, or Docker Engine on Linux
-
-Use a 64-bit Intel/AMD or ARM64 computer with enough memory for ROS 2 and
-Gazebo. Keep Docker running while using the workspace.
-
-## 2. Open the workspace
-
-1. Clone and open this repository in VS Code.
-2. Open the Command Palette.
-3. Run **Dev Containers: Reopen in Container**.
-4. Select **Mini Pupper 4 - Portable Simulation**.
-5. Wait for the container build and `build_ws` command to finish.
-6. Open **Terminal → New Terminal**.
-
-For a physical robot, select a robot LAN profile instead and follow the
-[network setup guide](docs/cross_platform_and_robot_lan.md).
-
-The host `src/` directory is mounted at `/home/ros_user/ros2_ws/src`. Save
-source files there so they remain available after rebuilding or removing the
-container.
-
-## 3. Verify the installation
-
-Run in the container terminal:
-
-```bash
-source /opt/ros/jazzy/setup.bash
-source ~/ros2_ws/install/setup.bash
-ros2 pkg list
-start_vnc
-```
-
-Open the desktops:
-
-- Gazebo: <http://localhost:6080/vnc.html?autoconnect=true&resize=scale>
-- RViz2: <http://localhost:6082/vnc.html?autoconnect=true&resize=scale>
-
-If either page fails to load, forward TCP ports `6080` and `6082` in VS Code's
-**Ports** panel. Use the local addresses shown there if VS Code selects
-alternative ports.
-
-Do not expose noVNC to an untrusted network. These desktops do not require a
-password.
-
-## 4. Start a simulation
-
-Start Gazebo with RViz2:
-
-```bash
-source ~/ros2_ws/install/setup.bash
-ros2 launch mini_pupper_4_gazebo gazebo.launch.py \
-  run_immediately:=true rviz:=true
-```
-
-Use the Gazebo tab to inspect the 3D world and the RViz2 tab to inspect the
-robot model and transforms. Press **Ctrl-C** in the launch terminal to stop.
-
-To make the robot walk, stop that launch and follow the
-[control quickstart](docs/quickstart_control_and_maze.md).
-
-To run the maze in MuJoCo instead, with the RL walker or the Stanford gait,
-SLAM Toolbox and Nav2, see
-[`mini_pupper_4_mujoco`](src/mini_pupper_4_mujoco/README.md).
-
-## Workshop image
-
-A ready-made image holds the MuJoCo stack alone: ROS 2 Jazzy, MuJoCo, SLAM
-Toolbox, Nav2 and RViz2 in the browser, with this workspace already built and
-no Gazebo. Pull it, on an Intel or AMD computer or an Apple Silicon Mac:
-
-```bash
-docker pull ghcr.io/mangdangroboticsclub/mini-pupper-4-ros-workstation
-```
-
-Start it and run the setup check, which starts the simulated robot and RViz2,
-checks the simulator's topics and reports how fast this computer runs the
-simulation:
+You need Docker, on an Intel or AMD computer or an Apple Silicon Mac. The workstation image has ROS 2 Jazzy, MuJoCo,
+SLAM Toolbox, Nav2 and RViz2 in the browser, with this repository built. On your computer:
 
 ```bash
 docker run -it --rm -p 127.0.0.1:6082:6082 -e NOVNC_BIND=0.0.0.0 -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ghcr.io/mangdangroboticsclub/mini-pupper-4-ros-workstation
-setup_check
 ```
 
-`NOVNC_BIND=0.0.0.0` lets the browser on this computer reach the container's
-desktop, and `-p 127.0.0.1:6082:6082` keeps it to this computer.
-`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` keeps the container's ROS nodes to
-themselves.
-
-Then open <http://localhost:6082/vnc.html?autoconnect=true&resize=scale>: RViz2
-shows a grid on a dark background, with the Displays panel on the left. Press
-**Ctrl-C** to end the check.
-
-To build the image yourself instead, from the repository root, for your own
-computer or for both amd64 and arm64:
-
-```bash
-docker build -f .devcontainer/Dockerfile.workshop -t mp4-workshop .
-docker buildx build --platform linux/amd64,linux/arm64 -f .devcontainer/Dockerfile.workshop -t mp4-workshop .
-```
-
-Then use `mp4-workshop` as the image's name in the `docker run` line above.
-
-## 5. Build after editing source
-
-For normal source edits:
-
-```bash
-cd ~/ros2_ws
-colcon build --symlink-install
-source install/setup.bash
-```
-
-To import repositories, install declared dependencies, and rebuild everything:
-
-```bash
-build_ws
-source ~/ros2_ws/install/setup.bash
-```
-
-Run tests for a changed package:
-
-```bash
-cd ~/ros2_ws
-colcon test --packages-select package_name
-colcon test-result --verbose
-```
-
-Replace `package_name` with the package being changed. Source
-`~/ros2_ws/install/setup.bash` in every new terminal.
-
-## 6. Rebuild after changing the container
-
-Use **Dev Containers: Rebuild Container** after editing a Dockerfile or
-`devcontainer.json`. Use **Rebuild Container Without Cache** when cached build
-layers must also be replaced.
-
-Do not add a fixed Docker `--name` to `runArgs`. A fixed name can prevent a new
-container from being created while an old container still exists.
-
-To remove a legacy container named `mp4_ros2_devcontainer`, close its VS Code
-window and run these commands on the Docker host:
-
-```bash
-docker ps -a --filter 'name=^/mp4_ros2_devcontainer$'
-docker stop mp4_ros2_devcontainer  # skip if already stopped
-docker rm mp4_ros2_devcontainer
-```
-
-Back up unmounted container files before removal. Mounted `src/` files remain
-on the host.
-
-Stop the previous container before switching profiles. Robot LAN profiles use
-host noVNC ports and cannot run alongside another container using those ports.
-
-## 7. Update dependencies
-
-Edit the file that matches the dependency type:
-
-| Dependency | File |
-| --- | --- |
-| System or ROS package | `.devcontainer/Dockerfile.base` |
-| Python package | `.devcontainer/requirements.txt` |
-| Third-party ROS repository | `.devcontainer/minipupper.repos` |
-
-Then run **Dev Containers: Rebuild Container Without Cache**. After the
-container opens, verify the build:
-
-```bash
-build_ws
-source ~/ros2_ws/install/setup.bash
-```
-
-## 8. Manage the browser desktops
-
-Start or check both desktop services:
+Then, in the container's terminal:
 
 ```bash
 start_vnc
+ros2 launch mini_pupper_4_bringup stack.launch.py gait:=rl spawn:=left_top
 ```
 
-Inspect service logs when a desktop does not open:
+`start_vnc` starts the desktop that RViz draws on. Open
+<http://localhost:6082/vnc.html?autoconnect=true&resize=scale>: RViz draws the map as the robot builds it. When the
+launch has printed `Managed nodes are active` twice (SLAM, then navigation), give the robot a goal with
+**2D Goal Pose**. `Ctrl-C` stops the stack. `setup_check`, run in place of the launch line, reports whether this
+computer runs the simulation at full speed.
+
+`NOVNC_BIND=0.0.0.0` lets the browser reach the container's desktop, and `-p 127.0.0.1:6082:6082` keeps it to this
+computer; `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` keeps the container's ROS nodes to themselves.
+
+## Learn it step by step
+
+[The ROS tutorial](https://mangdangroboticsclub.github.io/mini-pupper-4-docs/tutorials/ros/) builds the stack one layer
+at a time in this image, with a check after each layer, then runs it on the robot. The
+[ROS 2 developer docs](https://mangdangroboticsclub.github.io/mini-pupper-4-docs/docs/ros/) describe its architecture:
+every node, topic and frame, and why it is built this way.
+
+## Run it on a robot
+
+The [Mini Pupper 4P Pi image](https://github.com/mangdangroboticsclub/mini-pupper-4-pi-image) is this stack installed on
+Ubuntu 24.04 for the robot's Raspberry Pi 5: flash it, then start the robot with one command. A laptop with the
+workstation image shows it live in RViz with `robot_link <the robot's address>`. Setting up a Pi yourself, the start
+script's options and the link: [`mini_pupper_4_bringup`](src/mini_pupper_4_bringup/README.md#start-the-robot-with-one-command).
+
+## The packages
+
+| Package | What it does |
+| --- | --- |
+| [`mini_pupper_4_bringup`](src/mini_pupper_4_bringup/README.md) | The stack, one layer per launch file, with a check for each; the one-command robot start |
+| [`mini_pupper_4_mujoco`](src/mini_pupper_4_mujoco/README.md) | The simulated robot and the walled courses in MuJoCo, and scored test runs |
+| [`mini_pupper_4_driver`](src/mini_pupper_4_driver/README.md) | The robot's servo board and IMU on ROS topics, the same as the simulator's |
+| [`mini_pupper_4_rl_walker`](src/mini_pupper_4_rl_walker/README.md) | The learned walker and get-up behind `cmd_vel` |
+| [`mini_pupper_4_policies`](src/mini_pupper_4_policies/README.md) | The trained walking and get-up policies |
+| [`mini_pupper_4_navigation`](src/mini_pupper_4_navigation/README.md) | The SLAM launch file the stack uses, and the Gazebo maze's navigation |
+| [`mini_pupper_4_nav_plugins`](src/mini_pupper_4_nav_plugins/README.md) | A Nav2 progress checker that follows the robot's pose on the SLAM map |
+| [`mini_pupper_4_description`](src/mini_pupper_4_description/README.md) | The robot's URDF and frames |
+| [`mini_pupper_4_control`](src/mini_pupper_4_control/README.md) | The classic Stanford trot |
+| [`mini_pupper_4_gazebo`](src/mini_pupper_4_gazebo/README.md) | The robot in Gazebo Sim (the repository's earlier simulation) |
+
+## Develop
+
+Edit the source in a container that mounts it, then build and test:
 
 ```bash
-cat ~/.ros/log/websockify.log
-cat ~/.ros/log/rviz-websockify.log
-cat ~/.ros/log/Xvfb.log
-cat ~/.ros/log/rviz-Xvfb.log
+cd ~/ros2_ws
+colcon build
+source install/setup.bash
 ```
 
-Use `DISPLAY=:99` for the Gazebo desktop and `DISPLAY=:100` for the RViz2
-desktop. Follow the [noVNC window controls](docs/ros2_and_novnc_guide.md#7-control-application-windows-in-novnc)
-to move, resize, maximize, or close applications.
+[Develop in a container](docs/develop.md) says how to run the tests.
 
-## 9. Prepare physical-robot operation
+It also has the ways to get such a container: the workstation image with `src/`
+mounted, VS Code's Dev Containers, or building the image yourself.
 
-1. Follow the [network setup guide](docs/cross_platform_and_robot_lan.md).
-2. Confirm incoming `/joint_states` and `/scan` samples before sending motion.
-3. Use the robot's own base driver for odometry, transforms, `/cmd_vel`, and
-   motor timeout handling.
-4. Keep the robot supported and the surrounding area clear during initial
-   tests.
-5. Do not use the Gazebo Stanford controller as a physical motor driver.
+## What is where
+
+```
+src/                 the ROS 2 packages (above)
+.devcontainer/       the Dockerfiles of the workstation image and the dev container, the
+                     Dev Containers profiles, and the scripts installed in them
+docs/                developing in a container, the Gazebo simulation, media
+```

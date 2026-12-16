@@ -1,11 +1,11 @@
 # mini_pupper_4_mujoco
 
-Use this package to run the Mini Pupper 4 SKU2 in the maze in MuJoCo instead of
+Use this package to run the Mini Pupper 4P in the maze in MuJoCo instead of
 Gazebo. The simulator stands in for the robot: it publishes the joint states,
 IMU and LD06 scans that the robot's drivers publish, and it accepts joint
 targets on the topic the Stanford controller uses. The servos follow the
 measured MD-300 servo model from
-[mini_pupper_4_sim](https://github.com/mangdangroboticsclub/mini_pupper_4_sim),
+[mini-pupper-4-sim](https://github.com/mangdangroboticsclub/mini-pupper-4-sim),
 and the maze is built from the course mesh used by the Gazebo world.
 
 Drive the robot with either locomotion node:
@@ -17,15 +17,18 @@ The simulator is this package; on the robot, `mini_pupper_4_driver` takes its pl
 
 ## Prerequisites
 
-Install the Python packages the simulator needs. None of them are ROS packages;
+The workstation image has everything in this section installed and the workspace
+built; after changing the source, rebuild as in
+[Develop in a container](../../docs/develop.md). Elsewhere, install the Python
+packages the simulator needs. None of them are ROS packages;
 install them with pip:
 
 ```bash
 sudo apt install python3-serial
 pip install --user --break-system-packages "mujoco==3.7.0"
 pip install --user --break-system-packages --no-deps \
-  "mp4-sim @ git+https://github.com/mangdangroboticsclub/mini_pupper_4_sim.git@v0.2.0" \
-  "mp4-rl @ git+https://github.com/mangdangroboticsclub/mini_pupper_4_rl.git@64021d25e2c31798e64d59916ecb94ed6aa60041"
+  "mp4-sim @ git+https://github.com/mangdangroboticsclub/mini-pupper-4-sim.git@v0.2.0" \
+  "mp4-rl @ git+https://github.com/mangdangroboticsclub/mini-pupper-4-rl.git@64021d25e2c31798e64d59916ecb94ed6aa60041"
 ```
 
 | Package | Version | Used for |
@@ -38,16 +41,17 @@ Use `--no-deps` for `mp4-sim` and `mp4-rl`. `mp4-sim` declares `torch`, which
 this package does not use; the modules used here need only `numpy` and
 `mujoco`.
 
-Build and source the workspace:
+Then build and source the workspace:
 
 ```bash
-build_ws
-source ~/ros2_ws/install/setup.bash
+cd ~/ros2_ws
+colcon build
+source install/setup.bash
 ```
 
 ## Start the simulated maze
 
-Stop Gazebo and other locomotion launches. Then run one of:
+Stop other simulation and locomotion launches. Then run one of:
 
 ```bash
 # RL walker, SLAM Toolbox and Nav2
@@ -64,7 +68,7 @@ start a flat layout of walls instead of the maze, with one of its starts:
 ros2 launch mini_pupper_4_mujoco maze.launch.py locomotion:=rl nav:=true layout:=u_maze spawn:=down
 ```
 
-Add `rviz:=true` to open RViz2 on the RViz2 desktop. Without `nav:=true`, only
+With `nav:=true`, add `rviz:=true` to open RViz2 on the RViz2 desktop. Without `nav:=true`, only
 the simulator, the scan filter, `robot_state_publisher` and the locomotion
 node start. Drive the robot from a second sourced terminal:
 
@@ -144,7 +148,7 @@ have no robot pose.
 
 `imu_attitude:=filter` publishes the orientation the robot can estimate itself
 instead of the simulator's true one: roll and pitch from the complementary
-filter of the robot's runner in `mini_pupper_4_rl` (`GravityFilter`), yaw
+filter of the robot's runner in `mini-pupper-4-rl` (`GravityFilter`), yaw
 integrated from the gyro, so it drifts as on the robot. Add `gyro_bias` and
 `gyro_noise` to make the gyro more like a real one.
 
@@ -296,8 +300,8 @@ print(scoring.held_from_recording(rec["t"], rec["qpos"]))                 # long
 ## Configure Nav2
 
 Each locomotion has its own parameters file, based on
-`mini_pupper_4_navigation/config/nav2.yaml`. `mini_pupper_4_bringup`'s
-navigation layer uses the same files:
+`mini_pupper_4_navigation/config/nav2.yaml`. In simulation,
+`mini_pupper_4_bringup`'s navigation layer uses the same files:
 
 - `config/nav2_rl_walker.yaml` for the RL walker;
 - `config/nav2_stanford.yaml` for the Stanford gait, with the same values and a
@@ -373,7 +377,7 @@ Pass another file with `nav_params:=/path/to/nav2.yaml`.
   (`python3 -m pytest test/test_layouts.py`).
 - `test/test_scan_resample.py`: the scan leveller's resampling to a fixed beam
   count (needs a sourced ROS 2).
-- `urdf/mini_pupper_4.urdf.xacro`: the SKU2 description with `lidar_link`,
+- `urdf/mini_pupper_4.urdf.xacro`: the robot's description with `lidar_link`,
   `imu_link` and, for RViz2 only, the display with the face on its screen and
   the Raspberry Pi (`display_*_link`, `pi_*_link`).
 

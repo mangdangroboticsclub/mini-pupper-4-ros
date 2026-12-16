@@ -1,6 +1,6 @@
 # mini_pupper_4_bringup
 
-Use this package to assemble the Mini Pupper 4 SKU2's autonomy stack one layer
+Use this package to assemble the Mini Pupper 4P's autonomy stack one layer
 at a time, in the MuJoCo maze or on the robot. Each layer has its own launch
 file, and `check` tells you whether a layer is up before you start the next:
 
@@ -20,7 +20,10 @@ same file with only RViz2 and the simulator filled in, to complete yourself.
 
 ## Prerequisites
 
-Install the Python packages listed in the
+The workstation image has everything in this section installed and the workspace
+built; after changing the source, rebuild as in
+[Develop in a container](../../docs/develop.md). Elsewhere, install the Python
+packages listed in the
 [mini_pupper_4_mujoco README](../mini_pupper_4_mujoco/README.md#prerequisites).
 The odometry layer needs `robot_localization`:
 
@@ -28,11 +31,12 @@ The odometry layer needs `robot_localization`:
 sudo apt install ros-jazzy-robot-localization
 ```
 
-Build and source the workspace:
+Then build and source the workspace:
 
 ```bash
-build_ws
-source ~/ros2_ws/install/setup.bash
+cd ~/ros2_ws
+colcon build
+source install/setup.bash
 ```
 
 ## Choose simulation or the robot
@@ -61,13 +65,13 @@ ros2 launch mini_pupper_4_bringup locomotion.launch.py gait:=rl
 ros2 run mini_pupper_4_bringup check locomotion
 ros2 launch mini_pupper_4_bringup odometry.launch.py gait:=rl spawn:=left_top
 ros2 run mini_pupper_4_bringup check odometry
-ros2 launch mini_pupper_4_bringup slam.launch.py gait:=rl
+ros2 launch mini_pupper_4_bringup slam.launch.py
 ros2 run mini_pupper_4_bringup check slam
 ros2 launch mini_pupper_4_bringup navigation.launch.py gait:=rl
 ros2 run mini_pupper_4_bringup check navigation
 ```
 
-Give the odometry, SLAM and navigation layers the same `gait` as the
+Give the odometry and navigation layers the same `gait` as the
 locomotion layer, and the odometry layer the same `spawn` as the simulator: in
 simulation the EKF starts at the spawn pose, so the map lines up with the
 maze. Nav2 needs about 20 seconds to become active.
@@ -88,7 +92,7 @@ The same stack from one file:
 ros2 launch mini_pupper_4_bringup stack.launch.py gait:=rl spawn:=left_top
 ```
 
-`stack.launch.py` takes `gait`, `spawn`, `rviz` (default `true`), `nav_params`
+`stack.launch.py` takes `gait`, `spawn`, `rviz` (default `true` in simulation, `false` on the robot), `nav_params`
 (a Nav2 parameters file of your own), `stall` (below), the RL walker's
 `turn_wz` (default 1.0 rad/s), `turn_creep`, `vx_max`, `burst_vx` and
 `climb_vx` (see the [RL walker's README](../mini_pupper_4_rl_walker/README.md)),
@@ -325,7 +329,7 @@ python3 $S/turn_test.py turns.json after_walk
 ### Watch and drive it from a laptop
 
 The start also runs a bridge (`zenoh-bridge-ros2dds`) that laptops connect to on
-TCP port 7447 (`LINK=0` turns it off). In the workshop image, with no simulation
+TCP port 7447 (`LINK=0` turns it off). In the workstation image, with no simulation
 running in the container (its commands would reach the robot: `robot_link`
 refuses), while the robot's start is running:
 
@@ -357,7 +361,7 @@ does. By default the laptop sends only `/goal_pose` and `/cmd_vel_smoothed`;
 - The classic gait often stops on the mound when it is given a single goal
   past it. Give it waypoints along the passages' centre lines with
   `NavigateThroughPoses`, as `course_run`'s `steps_route` does.
-- The LiDAR's mount differs between this package's description (from the
+- The LiDAR's mount differs between the stack's description (from the
   MuJoCo model, 4.3 cm ahead of the body's centre) and `mini_pupper_4_navigation`'s
   LiDAR launch file. Measure your robot's before mapping with it.
 - `check` counts messages per simulated second in simulation; on the robot, per second.
@@ -383,8 +387,8 @@ does. By default the laptop sends only `/goal_pose` and `/cmd_vel_smoothed`;
   the robot.
 - `config/slam_robot.yaml`: SLAM Toolbox for narrow passages, on the robot and
   in simulation.
-- `config/stack.rviz`: the RViz2 view in simulation, sized to fill the workshop
-  desktop (1600 x 900): a 3D view of the robot's model, the scan, the map and
+- `config/stack.rviz`: the RViz2 view in simulation, sized to fill the workstation
+  image's desktop (1600 x 900): a 3D view of the robot's model, the scan, the map and
   Nav2's costmaps and plans, with the **2D Goal Pose** tool.
 - `test/`: tests of the stall watch and the back-up footprint.
 

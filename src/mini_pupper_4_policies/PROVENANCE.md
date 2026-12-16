@@ -1,6 +1,6 @@
 # Policy provenance
 
-Imported from [mangdangroboticsclub/mini_pupper_4_rl](https://github.com/mangdangroboticsclub/mini_pupper_4_rl)
+Imported from [mangdangroboticsclub/mini-pupper-4-rl](https://github.com/mangdangroboticsclub/mini-pupper-4-rl)
 at commit `64021d25e2c31798e64d59916ecb94ed6aa60041` (version 0.2.0).
 
 | Destination | Upstream source |

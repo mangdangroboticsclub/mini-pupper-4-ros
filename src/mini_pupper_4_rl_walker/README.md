@@ -1,6 +1,6 @@
 # mini_pupper_4_rl_walker
 
-Use this package to walk the Mini Pupper 4 SKU2 with the RL walking policy
+Use this package to walk the Mini Pupper 4P with the RL walking policy
 from `mini_pupper_4_policies`, and to get it back on its feet after a fall
 with the RL get-up policy from the same package. The `walker` node has the
 same interface as the Stanford controller in `mini_pupper_4_control`: it reads
@@ -14,7 +14,9 @@ with `locomotion:=rl`. The node publishes joint targets only; on the robot,
 
 ## Prerequisites
 
-The node runs the policy with the `mp4_rl` and `mp4_sim` Python packages.
+The workstation image has everything in this section installed and the workspace
+built; after changing the source, rebuild as in
+[Develop in a container](../../docs/develop.md). The node runs the policy with the `mp4_rl` and `mp4_sim` Python packages.
 Install them as described in the
 [mini_pupper_4_mujoco README](../mini_pupper_4_mujoco/README.md#prerequisites):
 `mp4-sim` at tag `v0.2.0` and `mp4-rl` at commit
@@ -22,11 +24,12 @@ Install them as described in the
 The get-up imports the runner from `mp4_rl`, which also needs `pyserial`
 (`sudo apt install python3-serial` if it is missing).
 
-Build and source the workspace:
+Then build and source the workspace:
 
 ```bash
-build_ws
-source ~/ros2_ws/install/setup.bash
+cd ~/ros2_ws
+colcon build
+source install/setup.bash
 ```
 
 ## Start the walker
@@ -110,7 +113,7 @@ and balances in place.
 ## Understand the get-up
 
 The node switches between the walking and the get-up policy with the rules and
-constants of the robot's runner in `mini_pupper_4_rl`, imported from its
+constants of the robot's runner in `mini-pupper-4-rl`, imported from its
 `mp4_rl.deploy.runner` package (`getup.py`):
 
 1. A complementary filter of the gyro and the accelerometer gives the tilt.
@@ -167,7 +170,7 @@ reader and checks it:
    differ. The policy's calibration must match that contract. To run a robot
    with its own calibration, export its policies with
    `mp4_rl.common.export --from-policy ... --contract ...` (see the
-   `mini_pupper_4_rl` documentation) and give the folders to the node.
+   `mini-pupper-4-rl` documentation) and give the folders to the node.
 3. The action decoder takes its band, bounds, stand offset and filter from the
    policy's metadata, and the observation history length from the same
    metadata.
@@ -177,7 +180,7 @@ body frame, the clamped command, the joint angles and velocities relative to
 the stand, and the previous action, and runs the policy. The knee's servo angle
 is converted to and from the URDF joint angle through the knee rod's
 coefficients in the calibration contract. This is the same code that the
-robot's runner in `mini_pupper_4_rl` uses.
+robot's runner in `mini-pupper-4-rl` uses.
 
 ## Check against the RL tutorial
 
