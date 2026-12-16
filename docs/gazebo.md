@@ -11,9 +11,7 @@ You need [Visual Studio Code](https://code.visualstudio.com/) with Microsoft's *
 Docker.
 
 1. Clone this repository and open it in VS Code.
-2. Run **Dev Containers: Reopen in Container** from the Command Palette and select **Mini Pupper 4 - Portable
-   Simulation**. (The two "Robot LAN" profiles in the list are from the repository's earlier way of reaching a robot;
-   the Mini Pupper 4P is reached with `robot_link` from the workstation image.)
+2. Run **Dev Containers: Reopen in Container** from the Command Palette.
 3. Wait for the image to build and for `build_ws` to build the workspace. The first time takes a while: the image
    alone took about 23 minutes on our computer.
 4. Open **Terminal → New Terminal**.
