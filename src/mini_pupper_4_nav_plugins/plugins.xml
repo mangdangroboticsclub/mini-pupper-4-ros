@@ -3,5 +3,8 @@
     <class type="mini_pupper_4_nav_plugins::MapProgressChecker" base_class_type="nav2_core::ProgressChecker">
       <description>Nav2's simple progress checker on the robot's pose in the map frame (SLAM), not the pose the controller is given (odometry)</description>
     </class>
+    <class type="mini_pupper_4_nav_plugins::MapGoalChecker" base_class_type="nav2_core::GoalChecker">
+      <description>Nav2's simple goal checker on the robot's newest pose in the map frame (SLAM), with an optional hold time</description>
+    </class>
   </library>
 </class_libraries>

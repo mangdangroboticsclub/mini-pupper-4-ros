@@ -2,7 +2,7 @@
 <package format="3">
   <name>mini_pupper_4_nav_plugins</name>
   <version>0.1.0</version>
-  <description>Nav2 plugins for the Mini Pupper 4: a progress checker that reads the robot's pose on the SLAM map instead of the odometry.</description>
+  <description>Nav2 plugins for the Mini Pupper 4: a progress checker and a goal checker that read the robot's pose on the SLAM map instead of the odometry.</description>
   <maintainer email="86786290+ugsfume@users.noreply.github.com">Kenneth LKH</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
@@ -12,8 +12,12 @@
   <depend>nav2_controller</depend>
   <depend>nav2_util</depend>
   <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>rcl_interfaces</depend>
+  <depend>angles</depend>
   <depend>tf2</depend>
   <depend>tf2_ros</depend>
+  <depend>tf2_geometry_msgs</depend>
   <depend>pluginlib</depend>
   <export>
     <build_type>ament_cmake</build_type>
