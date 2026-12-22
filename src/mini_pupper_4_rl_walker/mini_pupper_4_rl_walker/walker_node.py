@@ -57,8 +57,8 @@ class WalkerNode(Node):
         self.declare_parameter("turn_wz", 0.0)
         self.declare_parameter("turn_creep", 0.0)
         # climb_vx (m/s): while the body's tilt, averaged over 1 s, is above climb_tilt_deg (on a step or a slope; the gait
-        # alone stays under about 8 deg), any nonzero forward-or-turn command walks forward at least this fast, until the
-        # average falls 2 deg below the threshold; 0: off.
+        # alone stays under about 8 deg), any command that walks goes forward at least this fast (a turn on the spot stays
+        # one), until the average falls 2 deg below the threshold; 0: off.
         self.declare_parameter("climb_vx", 0.0)
         self.declare_parameter("climb_tilt_deg", 9.0)
         # burst_vx (m/s): when the odometry's stall watch reports a walk in place (topic stall), forward commands are sent
@@ -154,8 +154,7 @@ class WalkerNode(Node):
             self.tilts.append(math.degrees(math.acos(max(-1.0, min(1.0, float(self.up[2]))))))
             tilt = sum(self.tilts) / len(self.tilts)
             cmd, climbing = climb(self.cmd, tilt, self.climb_vx,
-                                  self.climb_tilt - 2.0 if self.climbing else self.climb_tilt)
-            spin = spin and not climbing
+                                  self.climb_tilt - 2.0 if self.climbing else self.climb_tilt, spin)
             if climbing != self.climbing:
                 self.get_logger().info(f"climb {'on' if climbing else 'off'} (tilt {tilt:.1f} deg)")
                 self.climbing = climbing

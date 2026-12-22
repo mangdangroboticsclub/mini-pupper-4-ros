@@ -102,9 +102,10 @@ default:
   (3 s), once per stall.
 - `climb_vx`: while the body's tilt, averaged over 1 s, is above
   `climb_tilt_deg` (9 degrees: on a step or a slope; the gait alone stays under
-  about 8), any nonzero command walks forward at least this fast, keeping its
-  turn, until the average falls 2 degrees below the threshold. A turn on the
-  spot does not get a robot over a step. Backing up stays backing up.
+  about 8), any command that walks goes forward at least this fast, keeping
+  its turn, until the average falls 2 degrees below the threshold. Nav2 slows
+  down near walls, in curves and near a goal; on steps the walker needs the
+  speed. Turns on the spot and backing up stay as commanded.
 
 A command with a non-finite value is replaced by zero. When no command arrives
 for `command_timeout` seconds, the command becomes zero and the walker stands

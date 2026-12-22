@@ -32,13 +32,13 @@ def shape_turn(cmd, turn_wz=0.0, creep=0.0):
     return np.array([vx, vy, wz])
 
 
-def climb(cmd, tilt_deg, climb_vx=0.0, tilt_min_deg=5.0):
-    """On an obstacle (body tilted more than ``tilt_min_deg``), any nonzero command walks forward at least ``climb_vx``
-    m/s, keeping its turn: a turn on the spot doesn't get a robot over a step. Backing up stays backing up.
-    Returns (command, climbing)."""
+def climb(cmd, tilt_deg, climb_vx=0.0, tilt_min_deg=5.0, spin=False):
+    """On an obstacle (body tilted more than ``tilt_min_deg``), any command that walks or turns while walking goes forward
+    at least ``climb_vx`` m/s, keeping its turn. Backing up stays backing up, and a turn on the spot (``spin``) stays one:
+    a robot twisted on a step has to turn back before it walks on. Returns (command, climbing)."""
     vx, vy, wz = (float(v) for v in cmd)
     if climb_vx and tilt_deg > tilt_min_deg and vx > -1e-3 and (abs(vx) > 1e-3 or abs(vy) > 1e-3 or abs(wz) > 1e-3):
-        return np.array([max(vx, climb_vx), vy, wz]), True
+        return np.array([vx if spin else max(vx, climb_vx), vy, wz]), True
     return np.array([vx, vy, wz]), False
 
 

@@ -35,8 +35,10 @@ def test_clip():
 
 def test_climb_only_when_tilted_and_moving():
     from mini_pupper_4_rl_walker.walker import climb
-    c, on = climb((0, 0, 0.6), tilt_deg=8.0, climb_vx=0.12)
+    c, on = climb((0.02, 0, 0.6), tilt_deg=8.0, climb_vx=0.12)
     assert on and np.allclose(c, (0.12, 0, 0.6))
+    c, on = climb((0, 0, 1.0), tilt_deg=8.0, climb_vx=0.12, spin=True)
+    assert on and np.allclose(c, (0, 0, 1.0))                             # a turn on the spot stays one
     c, on = climb((0.08, 0, 0.2), tilt_deg=8.0, climb_vx=0.12)
     assert on and np.allclose(c, (0.12, 0, 0.2))
     assert not climb((0, 0, 0), tilt_deg=8.0, climb_vx=0.12)[1]          # a stop stays a stop
