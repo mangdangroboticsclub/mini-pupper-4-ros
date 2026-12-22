@@ -16,7 +16,7 @@ not copied here:
 
 - `mini_pupper_4_mujoco`: the simulator, the scan leveller, the URDF, the
   Nav2 parameters files for simulation and the behaviour trees;
-- `mini_pupper_4_nav_plugins`: the robot Nav2 files' progress checker;
+- `mini_pupper_4_nav_plugins`: the robot Nav2 files' progress checker and goal checker;
 - `mini_pupper_4_rl_walker` and `mini_pupper_4_control`: the gaits;
 - `mini_pupper_4_driver` and `ldlidar_stl_ros2`: the robot's driver and LiDAR;
 - `mini_pupper_4_navigation`: SLAM Toolbox's launch file;
