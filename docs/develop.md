@@ -32,7 +32,7 @@ Open more terminals into the same container with:
 docker exec -it mp4 /entrypoint.sh
 ```
 
-Then run the stack as in the [README](../Readme.md#try-it-in-simulation), or the layers one at a time as in
+Then run the stack as in the [README](../README.md#try-it-in-simulation), or the layers one at a time as in
 [`mini_pupper_4_bringup`](../src/mini_pupper_4_bringup/README.md#assemble-the-stack-in-simulation).
 
 ## Run the tests

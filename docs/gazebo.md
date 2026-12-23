@@ -3,7 +3,7 @@
 Before the MuJoCo stack, this repository simulated the Mini Pupper 4P in Gazebo Sim, walking with the classic
 Stanford trot. That simulation still builds and runs in the repository's VS Code dev container. The MuJoCo stack (the
 learned walker, SLAM and Nav2 as on the robot) runs in the workstation image instead: see the
-[README](../Readme.md#try-it-in-simulation).
+[README](../README.md#try-it-in-simulation).
 
 ## Open the dev container
 
