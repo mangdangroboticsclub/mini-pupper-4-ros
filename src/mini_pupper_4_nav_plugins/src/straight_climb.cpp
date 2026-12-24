@@ -203,7 +203,7 @@ Command StraightClimb::step(const Input & in)
   }
   const double side = std::max(p_.lateral_vel, p_.wall_vel);
   return {v,
-    std::clamp(std::clamp(v * std::tan(off_line_), -p_.lateral_vel, p_.lateral_vel) + wall_step_, -side, side),
+    std::clamp(std::clamp(v * std::tan(turn), -p_.lateral_vel, p_.lateral_vel) + wall_step_, -side, side),
     std::clamp(p_.gain * turn, -p_.max_steer, p_.max_steer)};
 }
 

@@ -357,6 +357,7 @@ TEST(StraightClimb, AimsAtTheMiddleBetweenTheWalls)
 {
   StraightClimb::Parameters p = wallLine();
   p.wall_steer = 4.0;
+  p.lateral_vel = 0.08;
   Walk run;
   run.rule = StraightClimb(p);
   Robot r = onStairs();
@@ -366,6 +367,7 @@ TEST(StraightClimb, AimsAtTheMiddleBetweenTheWalls)
   Command c = run(2.0, r, kWalk);
   EXPECT_NEAR(run.rule.aim(), -0.1, 1e-9);
   EXPECT_NEAR(c.wz, -0.15, 1e-6);
+  EXPECT_NEAR(std::atan2(c.vy, c.vx), -0.1, 1e-6);
   EXPECT_DOUBLE_EQ(c.vx, 0.12);
   r.wall_left = 0.06;                 // the aim has a limit: no turn on the spot for it
   r.wall_right = 0.28;

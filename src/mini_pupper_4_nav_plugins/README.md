@@ -97,8 +97,15 @@ as the path does, also while the hind feet are still on the stairs, and a legged
 robot that turns there gets stuck on the last step. So while the front feet
 stand higher than the hind feet, this controller sends the robot straight up
 instead: forward along the uphill line, or a turn on the spot back to it when it
-is far off. When the hind feet are up too, the path has its turn. The line is
-gravity's, averaged over the climb and held in the odometry's frame.
+is far off. When the hind feet are up too, the path has its turn.
+
+The line is gravity's, averaged over the climb and held in the odometry's frame.
+That's a rough direction, because a walking body leans: it can be 10 degrees and
+more off. With `climb_wall_line` the lidar corrects it: walls stand parallel or
+square to the stairs, so the line is the direction of the walls in sight that is
+nearest to gravity's. With `climb_wall_steer` the robot also aims a little towards
+the middle between the walls beside it, so that a drift to one side corrects
+itself. Without walls in sight the line is gravity's again.
 
 The feet's positions come from TF (the joint angles) and are seen level through
 the IMU. The rise is the height of the lower front foot over the lower hind foot,
@@ -124,6 +131,15 @@ controller_server:
 | `climb_rise_off` | `0.005` | metres under which it ends, after 0.3 s |
 | `climb_linear_vel` | `0.12` | m/s, the slowest walk up |
 | `climb_lateral_vel` | `0.0` | m/s, the fastest step sideways: with it the robot walks along the line although it points a little off it |
+| `climb_gain` | `1.5` | rad/s of turning per radian off the line, while walking |
+| `climb_max_steer` | `0.3` | rad/s, the most of that |
+| `climb_wall_line` | `false` | take the line from the walls |
+| `climb_wall_steer` | `0.0` | radians to aim off the line per metre off the middle between the walls |
+| `climb_wall_aim` | `0.2` | radians, the most of that |
+| `climb_wall_range` | `0.30` | metres within which something beside the body is a wall |
+| `climb_wall_clear` | `0.13` | metres the body's centre line keeps from a wall that stands on one side only |
+| `climb_scan_topic` | `scan` | the level scan the walls are read from |
+| `climb_line_offset` | `0.0` | radians added to gravity's line, to the left, for a body that leans |
 | `climb_angular_vel` | `0.6` | rad/s, the turn on the spot back to the line |
 | `climb_turn_angle` | `0.3` | radians off the line from which it turns on the spot |
 | `climb_max_time` | `60.0` | seconds of climbing after which the primary controller gets a turn |
@@ -137,7 +153,9 @@ already, the primary controller gets its turn. Without a recent `imu/data` or le
 transform the primary controller's commands pass, and the log says so. The log
 has a line at each change, and `straight_climb` (`std_msgs/Float32MultiArray`)
 gives the state in every pass: climbing (1 or 0), the rise in mm, the angle to the
-line in degrees, command replaced (1 or 0).
+line in degrees, command replaced (1 or 0); then the metres to the left and right
+wall, the sideways step, the walls' direction from the nose and the aim off the
+line in degrees, and whether the line is the walls' (1 or 0).
 
 `nav2_rl_robot_climb.yaml` in `mini_pupper_4_bringup/config` uses it.
 
