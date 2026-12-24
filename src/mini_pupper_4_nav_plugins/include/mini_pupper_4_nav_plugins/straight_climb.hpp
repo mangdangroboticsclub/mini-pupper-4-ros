@@ -87,7 +87,8 @@ public:
     double stopped{0.0};          // s for which the collision monitor has been stopping the robot
     // m from the body's centre line to the nearest thing beside the body, on each side (infinity: nothing seen)
     double left{std::numeric_limits<double>::infinity()}, right{std::numeric_limits<double>::infinity()};
-    double walls{std::numeric_limits<double>::quiet_NaN()};      // wallDirection() of the newest scan
+    double walls{std::numeric_limits<double>::quiet_NaN()};      // wallDirection() of a new scan (NaN: no new one)
+    double walls_yaw{std::numeric_limits<double>::quiet_NaN()};  // `yaw` when that scan was taken (NaN: as now)
   };
 
   StraightClimb() = default;
@@ -124,6 +125,7 @@ private:
   double walls_line_{0.0};                        // the walls' line of this climb
   double walls_c_{0.0}, walls_s_{0.0};            // the walls' direction in the frame of `yaw`: a mean of its fourfold angle
   double walls_t_{-1e18};
+  double straight_until_{-1e18}, turn_since_{-1.0}, no_turn_until_{-1e18};
 };
 
 }  // namespace mini_pupper_4_nav_plugins

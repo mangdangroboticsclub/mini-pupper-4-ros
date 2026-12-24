@@ -105,7 +105,7 @@ more off. With `climb_wall_line` the lidar corrects it: walls stand parallel or
 square to the stairs, so the line is the direction of the walls in sight that is
 nearest to gravity's. With `climb_wall_steer` the robot also aims a little towards
 the middle between the walls beside it, so that a drift to one side corrects
-itself. Without walls in sight the line is gravity's again. Leave it off for stairs
+itself. After ten seconds without walls in sight the line is gravity's again. Leave it off for stairs
 that stand crooked to the walls around them. It holds the line in the frame of the
 IMU's heading, so `imu/data` needs a heading that follows the gyro.
 
@@ -141,10 +141,10 @@ controller_server:
 | `climb_wall_range` | `0.30` | metres within which something beside the body is a wall |
 | `climb_wall_clear` | `0.13` | metres the body's centre line keeps from a wall that stands on one side only |
 | `climb_scan_topic` | `scan` | the level scan the walls are read from |
-| `climb_line_offset` | `0.0` | radians added to the line, to the left (negative: to the right), for a robot that swings to one side on the first step |
+| `climb_line_offset` | `0.0` | radians added to the line, to the left (negative: to the right), for a robot that swings to one side on the steps: measure its side and size on your robot. Left off for 4 s after the collision monitor stops the robot |
 | `climb_angular_vel` | `0.6` | rad/s, the turn on the spot back to the line |
 | `climb_turn_angle` | `0.3` | radians off the line from which it turns on the spot |
-| `climb_turn_through` | `false` | carry such a turn through to the line; otherwise it ends as soon as the robot is under `climb_turn_angle` |
+| `climb_turn_through` | `false` | carry such a turn through to the line, for 5 s at most; otherwise it ends as soon as the robot is under `climb_turn_angle` |
 | `climb_max_time` | `60.0` | seconds of climbing after which the primary controller gets a turn |
 | `climb_pass_time` | `4.0` | seconds of that turn |
 | `climb_foot_frames` | `front_left_leg_lower_link`, ... | the TF frames that carry the feet: front left, front right, back left, back right |

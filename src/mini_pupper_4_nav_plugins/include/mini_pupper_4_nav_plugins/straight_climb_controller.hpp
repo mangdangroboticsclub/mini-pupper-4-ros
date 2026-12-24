@@ -2,9 +2,11 @@
 #ifndef MINI_PUPPER_4_NAV_PLUGINS__STRAIGHT_CLIMB_CONTROLLER_HPP_
 #define MINI_PUPPER_4_NAV_PLUGINS__STRAIGHT_CLIMB_CONTROLLER_HPP_
 
+#include <deque>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "mini_pupper_4_nav_plugins/straight_climb.hpp"
@@ -64,6 +66,8 @@ private:
   std::mutex mutex_;                              // the subscriptions run in the node's own thread
   sensor_msgs::msg::Imu::ConstSharedPtr imu_;
   sensor_msgs::msg::LaserScan::ConstSharedPtr scan_;
+  std::deque<std::pair<double, double>> headings_;     // the last second of the IMU's: stamp (s), heading (rad)
+  rclcpp::Time last_scan_{0, 0, RCL_ROS_TIME};
   bool stopped_{false};
   rclcpp::Time stopped_since_, last_pass_{0, 0, RCL_ROS_TIME};
   rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_sub_;

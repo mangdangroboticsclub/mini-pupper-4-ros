@@ -17,6 +17,9 @@ constexpr double kAligned = 0.05;         // rad
 constexpr double kWallDeadBand = 0.01;    // m
 constexpr double kQuarter = 0.5 * M_PI;
 constexpr double kWallsLost = 10.0;       // s without a wall in sight, after which gravity's line counts again
+constexpr double kStraight = 4.0;         // s without the offset after the collision monitor stopped the robot
+constexpr double kLongestTurn = 5.0;      // s of a turn carried through, after which it walks on for kWalkOn
+constexpr double kWalkOn = 1.0;           // s
 constexpr double kWrongWall = 1.0;        // rad from gravity's average, above which the line isn't along the right walls
 constexpr double kChord = 0.09;           // m between two points of a wall whose direction is read
 constexpr double kLongestChord = 0.25;    // m
@@ -106,8 +109,8 @@ void StraightClimb::readWallLine(const Input & in)
   if (!std::isfinite(in.walls)) {
     return;
   }
-  const double a = 4.0 * (in.yaw + in.walls), since = in.t - walls_t_;
-  const double k = since > kWallsLost || since < 0.0 ? 1.0 : std::min(1.0, since / p_.wall_line_time);
+  const double a = 4.0 * ((std::isfinite(in.walls_yaw) ? in.walls_yaw : in.yaw) + in.walls), since = in.t - walls_t_;
+  const double k = since > kWallsLost || since < 0.0 ? 1.0 : std::min(1.0, std::min(since, 0.3) / p_.wall_line_time);
   walls_c_ += k * (std::cos(a) - walls_c_);
   walls_s_ += k * (std::sin(a) - walls_s_);
   walls_t_ = in.t;
@@ -141,7 +144,8 @@ Command StraightClimb::step(const Input & in)
   if (in.t - last_t_ > p_.forget_time || in.t < last_t_) {
     samples_.clear();
     climbing_ = false;
-    pass_until_ = -1e18;
+    pass_until_ = straight_until_ = no_turn_until_ = -1e18;
+    turn_since_ = -1.0;
   }
   const double dt = walking_ ? std::clamp(in.t - last_t_, 0.0, 0.5) : 0.0;
   walking_ = true;
@@ -199,12 +203,16 @@ Command StraightClimb::step(const Input & in)
   } else {
     on_walls_ = false;
   }
-  off_line_ = wrap(line + p_.line_offset - in.yaw);
+  const bool stopped = in.stopped > p_.stopped_time;
+  if (stopped) {
+    straight_until_ = in.t + kStraight;           // the offset may be what points it at the wall
+  }
+  off_line_ = wrap(line + (on_walls_ && in.t < straight_until_ ? 0.0 : p_.line_offset) - in.yaw);
   held_ += dt;
   // stopped by the collision monitor while pointing off the line: back to the line, all the way, although the turn itself
   // ends the stop
-  const bool stopped = in.stopped > p_.stopped_time, aligned = !p_.realign || std::fabs(off_line_) < kAligned;
-  const bool far = p_.turn_through && std::fabs(off_line_) > p_.turn_angle;
+  const bool aligned = !p_.realign || std::fabs(off_line_) < kAligned;
+  const bool far = p_.turn_through && std::fabs(off_line_) > p_.turn_angle && in.t >= no_turn_until_;
   realign_ = far || (std::fabs(off_line_) >= kAligned && (p_.realign || p_.turn_through) && (realign_ || (stopped && !aligned)));
   if (held_ > p_.max_time || (stopped && aligned)) {
     held_ = 0.0;                  // the robot is held, and not for being off the line: Nav2's turn
@@ -218,7 +226,17 @@ Command StraightClimb::step(const Input & in)
   // the place between the walls: a foot beside a wall catches on the steps' edges there
   const double off = place(in);
   aim_ = std::clamp(p_.wall_steer * off, -p_.wall_aim, p_.wall_aim);
-  if (realign_ || std::fabs(off_line_) > p_.turn_angle) {
+  const bool turn_now = realign_ || (std::fabs(off_line_) > p_.turn_angle && in.t >= no_turn_until_);
+  if (!turn_now) {
+    turn_since_ = -1.0;
+  } else if (turn_since_ < 0.0) {
+    turn_since_ = in.t;
+  } else if (p_.turn_through && in.t - turn_since_ > kLongestTurn) {
+    no_turn_until_ = in.t + kWalkOn;              // it doesn't get there: something holds it
+    turn_since_ = -1.0;
+    realign_ = false;
+  }
+  if (turn_now && in.t >= no_turn_until_) {
     return {0.0, 0.0, std::copysign(p_.angular_vel, off_line_)};
   }
   const double turn = off_line_ + aim_;           // the aim only steers: a robot that stops to turn doesn't climb

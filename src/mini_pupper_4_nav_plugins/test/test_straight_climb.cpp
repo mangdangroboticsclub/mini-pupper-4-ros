@@ -437,3 +437,55 @@ TEST(StraightClimb, AimsAtTheMiddleBetweenTheWalls)
   EXPECT_LT(run.rule.offLine(), -0.1);
   EXPECT_DOUBLE_EQ(c.vx, 0.12);
 }
+
+TEST(StraightClimb, StoppedByTheMonitorItLeavesTheOffsetOff)
+{
+  StraightClimb::Parameters p = wallLine();
+  p.line_offset = -0.3;
+  p.turn_through = true;
+  p.turn_angle = 0.6;
+  Walk run;
+  run.rule = StraightClimb(p);
+  Robot r = onStairs();
+  r.yaw = -0.3;                       // on the offset's line, pointing at the wall on the right
+  r.uphill = r.walls = 0.3;
+  run(2.0, r, kWalk);
+  EXPECT_NEAR(run.rule.offLine(), 0.0, 1e-6);
+  r.stopped = 1.0;
+  EXPECT_DOUBLE_EQ(run(0.1, r, kWalk).wz, 0.6);       // back to straight up, instead of Nav2's turn
+  EXPECT_TRUE(run.rule.changed());
+  r.stopped = 0.0;
+  r.yaw = r.uphill = r.walls = 0.0;
+  EXPECT_NEAR(run(1.0, r, kWalk).wz, 0.0, 1e-6);
+  run(4.0, r, kWalk);
+  EXPECT_NEAR(run.rule.offLine(), -0.3, 1e-6);        // and later the offset again
+}
+
+TEST(StraightClimb, ATurnThatDoesNotGetThereEnds)
+{
+  StraightClimb::Parameters p;
+  p.turn_through = true;
+  Walk run;
+  run.rule = StraightClimb(p);
+  Robot r = onStairs();
+  run(2.0, r, kWalk);
+  r.yaw = 0.5;
+  r.uphill = -0.5;
+  EXPECT_DOUBLE_EQ(run(4.0, r, kWalk).vx, 0.0);
+  EXPECT_DOUBLE_EQ(run(1.5, r, kWalk).vx, 0.12);
+  EXPECT_DOUBLE_EQ(run(1.5, r, kWalk).vx, 0.0);
+}
+
+TEST(StraightClimb, OneScanAfterAGapDoesNotReplaceTheWalls)
+{
+  Walk run;
+  run.rule = StraightClimb(wallLine());
+  Robot r = onStairs();
+  r.walls = 0.0;
+  run(5.0, r, kWalk);
+  r.walls = std::numeric_limits<double>::quiet_NaN();
+  run(3.0, r, kWalk);
+  r.walls = 0.3;
+  run(0.1, r, kWalk);
+  EXPECT_LT(std::fabs(run.rule.offLine()), 0.1);
+}

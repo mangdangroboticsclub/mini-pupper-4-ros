@@ -96,6 +96,14 @@ void StraightClimbController::configure(
     "imu/data", rclcpp::SensorDataQoS().keep_last(1),
     [this](sensor_msgs::msg::Imu::ConstSharedPtr m) {
       std::lock_guard<std::mutex> lock(mutex_);
+      const double t = rclcpp::Time(m->header.stamp).seconds();
+      if (!headings_.empty() && t < headings_.back().first) {
+        headings_.clear();
+      }
+      headings_.emplace_back(t, tf2::getYaw(m->orientation));
+      while (headings_.front().first < t - 1.0) {
+        headings_.pop_front();
+      }
       imu_ = std::move(m);
     });
   if (walls_) {
@@ -261,7 +269,19 @@ void StraightClimbController::readWalls(StraightClimb::Input & in)
   }
   in.left = nearest[0][1];
   in.right = nearest[1][1];
+  const rclcpp::Time stamp(scan->header.stamp, clock_->get_clock_type());
+  if (stamp == last_scan_) {
+    return;                       // each scan counts once, with the heading at its time
+  }
+  last_scan_ = stamp;
   in.walls = wallDirection(points);
+  std::lock_guard<std::mutex> lock(mutex_);
+  for (const auto & h : headings_) {
+    if (h.first > stamp.seconds() && std::isfinite(in.walls_yaw)) {
+      break;
+    }
+    in.walls_yaw = h.second;
+  }
 }
 
 geometry_msgs::msg::TwistStamped StraightClimbController::computeVelocityCommands(
