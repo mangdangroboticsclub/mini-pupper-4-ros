@@ -6,12 +6,15 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 find_package(ament_cmake REQUIRED)
-set(deps rclcpp rclcpp_lifecycle nav2_core nav2_controller nav2_util geometry_msgs tf2 tf2_ros pluginlib)
+set(deps rclcpp rclcpp_lifecycle nav2_core nav2_controller nav2_util geometry_msgs nav_msgs rcl_interfaces angles
+  tf2 tf2_ros tf2_geometry_msgs pluginlib)
 foreach(dep ${deps})
   find_package(${dep} REQUIRED)
 endforeach()
 
-add_library(${PROJECT_NAME} SHARED src/map_progress_checker.cpp)
+add_library(${PROJECT_NAME} SHARED
+  src/map_progress_checker.cpp
+  src/map_goal_checker.cpp)
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)

@@ -91,10 +91,10 @@ controller_server:
       required_movement_radius: 0.10
       movement_time_allowance: 8.0   # a stalled robot gets its recovery after 8 s
     general_goal_checker:
-      plugin: nav2_controller::SimpleGoalChecker
-      stateful: true
-      xy_goal_tolerance: 0.10   # wider than the map pose's error: at 0.05 a robot beside a wall can be held short of
-                                # its goal by the forward stop box
+      # Arrival on SLAM's map pose, confirmed by a correction: the odometry counts the commanded walk, so a robot held by
+      # a step arrives there with Nav2's simple check. Goes with check_min_dist_and_heading_precisely in slam_robot.yaml.
+      plugin: mini_pupper_4_nav_plugins::MapGoalChecker
+      xy_goal_tolerance: 0.10   # wider than the map pose's error; until confirmed the robot walks on to 0.05
       yaw_goal_tolerance: 0.35
     FollowPath:
       # Regulated Pure Pursuit: the robot walks forward toward a point a little ahead on the path, steering as it

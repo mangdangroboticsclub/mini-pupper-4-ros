@@ -18,7 +18,8 @@
 #                the packaged policies
 #   SCALE        this robot's odometry scale (default 1.0)        GAIT         rl (default) or classic
 #   NAV=X        the Nav2 file config/nav2_<gait>_robot_X.yaml instead of the default: slopes (never turns on the
-#                spot, for slopes), fast (the RL walker at 0.12 m/s instead of 0.10)
+#                spot, for slopes), fast (the RL walker at 0.12 m/s instead of 0.10),
+#                steady (0.12 m/s without slowing down, for steps)
 #   SERVO_MODE   current (default: the servo board's walking preset) or pwm (the gains the policies were identified with)
 #   STALL        the odometry's stall watch: log (default: log a walk in place), on (Nav2 then backs up and tries
 #                again) or off
