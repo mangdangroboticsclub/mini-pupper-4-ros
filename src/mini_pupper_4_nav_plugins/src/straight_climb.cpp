@@ -190,7 +190,7 @@ Command StraightClimb::step(const Input & in)
   if (!climbing_) {
     return cmd;
   }
-  double line = wrap(line_ + p_.line_offset);
+  double line = line_;
   if (p_.wall_line && in.t - walls_t_ < kWallsLost) {
     // the walls' direction nearest to gravity's line at first, later to the walls' own line
     const double from = on_walls_ && std::fabs(wrap(walls_line_ - line)) < kWrongWall ? walls_line_ : line;
@@ -199,7 +199,7 @@ Command StraightClimb::step(const Input & in)
   } else {
     on_walls_ = false;
   }
-  off_line_ = wrap(line - in.yaw);
+  off_line_ = wrap(line + p_.line_offset - in.yaw);
   held_ += dt;
   // stopped by the collision monitor while pointing off the line: back to the line, all the way, although the turn itself
   // ends the stop

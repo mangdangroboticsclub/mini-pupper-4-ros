@@ -141,7 +141,7 @@ controller_server:
 | `climb_wall_range` | `0.30` | metres within which something beside the body is a wall |
 | `climb_wall_clear` | `0.13` | metres the body's centre line keeps from a wall that stands on one side only |
 | `climb_scan_topic` | `scan` | the level scan the walls are read from |
-| `climb_line_offset` | `0.0` | radians added to gravity's line, to the left, for a body that leans |
+| `climb_line_offset` | `0.0` | radians added to the line, to the left (negative: to the right), for a robot that swings to one side on the first step |
 | `climb_angular_vel` | `0.6` | rad/s, the turn on the spot back to the line |
 | `climb_turn_angle` | `0.3` | radians off the line from which it turns on the spot |
 | `climb_max_time` | `60.0` | seconds of climbing after which the primary controller gets a turn |

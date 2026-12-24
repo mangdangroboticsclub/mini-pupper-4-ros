@@ -338,6 +338,19 @@ TEST(StraightClimb, TheWallsCorrectGravitysLine)
   EXPECT_NEAR(run.rule.offLine(), -1.45, 1e-6);
 }
 
+TEST(StraightClimb, TheOffsetTurnsTheWallsLineToo)
+{
+  StraightClimb::Parameters p = wallLine();
+  p.line_offset = -0.2;
+  Walk run;
+  run.rule = StraightClimb(p);
+  Robot r = onStairs();
+  r.uphill = 0.7;                     // with the offset nearer to the wall across: it's added last
+  r.walls = 0.0;
+  run(3.0, r, kWalk);
+  EXPECT_NEAR(run.rule.offLine(), -0.2, 1e-6);
+}
+
 TEST(StraightClimb, WithoutWallsGravitysLineStays)
 {
   Walk run;

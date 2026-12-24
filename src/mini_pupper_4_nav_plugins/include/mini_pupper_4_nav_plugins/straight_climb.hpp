@@ -64,7 +64,7 @@ public:
     double wall_clear{0.13};      // m the body's centre line keeps from a wall on one side
     double wall_range{0.30};      // m: between two walls nearer than this, it keeps the middle
     double wall_gain{2.0};        // m/s per m
-    double line_offset{0.0};      // rad added to gravity's line, to the left: for a body that leans while it walks
+    double line_offset{0.0};      // rad added to the line, to the left: for a robot that swings to one side on the first step
     bool wall_line{false};        // the line is the direction of the walls nearest to gravity's line
     double wall_line_time{1.5};   // s over which the walls' direction is averaged
     double wall_steer{0.0};       // rad per m: aim this much towards the place between the walls (0: straight along the line)
