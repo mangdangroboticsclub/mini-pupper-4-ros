@@ -112,6 +112,21 @@ TEST(StraightClimb, TurnsBackOnTheSpotWhenFarOffTheLine)
   EXPECT_DOUBLE_EQ(c.wz, -0.6);
 }
 
+TEST(StraightClimb, WalksAlongTheLineWhenPointingOffIt)
+{
+  StraightClimb::Parameters p;
+  p.lateral_vel = 0.08;
+  Walk run;
+  run.rule = StraightClimb(p);
+  Robot r = onStairs();
+  run(2.0, r, kWalk);
+  r.yaw = 0.2;
+  r.uphill = -0.2;
+  const Command c = run(0.2, r, kWalk);
+  EXPECT_NEAR(std::atan2(c.vy, c.vx), -0.2, 1e-6);
+  EXPECT_DOUBLE_EQ(c.vx, 0.12);
+}
+
 TEST(StraightClimb, StopsAndBackingUpPass)
 {
   Walk run;

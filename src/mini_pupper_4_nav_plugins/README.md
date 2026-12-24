@@ -122,6 +122,7 @@ controller_server:
 | `climb_rise_on` | `0.008` | metres the front feet stand higher than the hind feet when a climb begins |
 | `climb_rise_off` | `0.005` | metres under which it ends, after 0.3 s |
 | `climb_linear_vel` | `0.12` | m/s, the slowest walk up |
+| `climb_lateral_vel` | `0.0` | m/s, the fastest step sideways: with it the robot walks along the line although it points a little off it |
 | `climb_angular_vel` | `0.6` | rad/s, the turn on the spot back to the line |
 | `climb_turn_angle` | `0.3` | radians off the line from which it turns on the spot |
 | `climb_max_time` | `20.0` | seconds of climbing after which the primary controller gets a turn |

@@ -39,6 +39,7 @@ public:
     double off_time{0.3};         // s
     double window{1.0};           // s, about two steps of the gait
     double linear_vel{0.12};      // m/s
+    double lateral_vel{0.0};      // m/s, the fastest sideways step: along the line although the robot points off it (0: none)
     double angular_vel{0.6};      // rad/s, turning back to the line on the spot
     double turn_angle{0.3};       // rad off the line from which it turns on the spot
     double gain{1.5};             // rad/s per rad, walking

@@ -94,7 +94,10 @@ Command StraightClimb::step(const Input & in)
   if (std::fabs(off_line_) > (stopped ? kAligned : p_.turn_angle)) {
     return {0.0, 0.0, std::copysign(p_.angular_vel, off_line_)};
   }
-  return {std::max(cmd.vx, p_.linear_vel), 0.0, std::clamp(p_.gain * off_line_, -p_.max_steer, p_.max_steer)};
+  // along the line, also when the robot points a little off it: walking where it points, it would drift into a wall
+  const double v = std::max(cmd.vx, p_.linear_vel);
+  return {v, std::clamp(v * std::tan(off_line_), -p_.lateral_vel, p_.lateral_vel),
+    std::clamp(p_.gain * off_line_, -p_.max_steer, p_.max_steer)};
 }
 
 }  // namespace mini_pupper_4_nav_plugins
