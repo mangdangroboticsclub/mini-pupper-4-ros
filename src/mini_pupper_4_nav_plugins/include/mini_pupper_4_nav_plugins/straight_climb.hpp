@@ -50,6 +50,7 @@ public:
     double wall_clear{0.13};      // m the body's centre line keeps from a wall on one side
     double wall_range{0.30};      // m: between two walls nearer than this, it keeps the middle
     double wall_gain{2.0};        // m/s per m
+    double line_offset{0.0};      // rad added to the line, to the left: for a body that leans while it walks
     double line_time{1.0};        // s: how fast gravity corrects the line at first; later the line is the climb's average
     double max_time{60.0};        // s of holding the line, after which the commands pass for pass_time
     double pass_time{4.0};        // s

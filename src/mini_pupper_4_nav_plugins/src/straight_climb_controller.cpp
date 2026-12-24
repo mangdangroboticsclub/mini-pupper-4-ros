@@ -55,6 +55,7 @@ void StraightClimbController::configure(
   p.gain = parameter("climb_gain", p.gain);
   p.max_steer = parameter("climb_max_steer", p.max_steer);
   p.realign = parameter("climb_realign", p.realign);
+  p.line_offset = parameter("climb_line_offset", p.line_offset);
   p.wall_vel = parameter("climb_wall_vel", p.wall_vel);
   p.wall_clear = parameter("climb_wall_clear", p.wall_clear);
   p.wall_range = parameter("climb_wall_range", p.wall_range);

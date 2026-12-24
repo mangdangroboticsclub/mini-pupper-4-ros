@@ -87,7 +87,7 @@ Command StraightClimb::step(const Input & in)
   if (!climbing_) {
     return cmd;
   }
-  off_line_ = wrap(line_ - in.yaw);
+  off_line_ = wrap(line_ + p_.line_offset - in.yaw);
   held_ += dt;
   // stopped by the collision monitor while pointing off the line: back to the line, all the way, although the turn itself
   // ends the stop
