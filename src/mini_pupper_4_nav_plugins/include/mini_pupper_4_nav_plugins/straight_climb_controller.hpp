@@ -13,6 +13,7 @@
 #include "pluginlib/class_loader.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/imu.hpp"
+#include "sensor_msgs/msg/laser_scan.hpp"
 #include "std_msgs/msg/float32_multi_array.hpp"
 
 namespace mini_pupper_4_nav_plugins
@@ -43,6 +44,7 @@ public:
 
 private:
   bool readFeet(StraightClimb::Input & in);
+  void readWalls(StraightClimb::Input & in);
 
   // the loader outlives the controller it made
   pluginlib::ClassLoader<nav2_core::Controller> loader_;
@@ -56,12 +58,16 @@ private:
   std::vector<std::string> foot_frames_;
   std::vector<double> foot_offset_;
   double max_age_{0.5};
+  bool walls_{false};
+  double wall_reach_{0.12}, wall_range_{0.30};
 
   std::mutex mutex_;                              // the subscriptions run in the node's own thread
   sensor_msgs::msg::Imu::ConstSharedPtr imu_;
+  sensor_msgs::msg::LaserScan::ConstSharedPtr scan_;
   bool stopped_{false};
   rclcpp::Time stopped_since_, last_pass_{0, 0, RCL_ROS_TIME};
   rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_sub_;
+  rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_sub_;
   rclcpp::Subscription<nav2_msgs::msg::CollisionMonitorState>::SharedPtr monitor_sub_;
   rclcpp_lifecycle::LifecyclePublisher<std_msgs::msg::Float32MultiArray>::SharedPtr state_pub_;
 };

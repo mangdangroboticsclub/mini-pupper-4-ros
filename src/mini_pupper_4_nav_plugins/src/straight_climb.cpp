@@ -12,6 +12,7 @@ namespace
 constexpr double kStill = 1e-3;
 constexpr double kClearTilt = 7.0 * M_PI / 180.0;      // rad: under it gravity doesn't show the uphill direction
 constexpr double kAligned = 0.05;         // rad
+constexpr double kWallDeadBand = 0.01;    // m
 
 double wrap(double a)
 {
@@ -90,7 +91,7 @@ Command StraightClimb::step(const Input & in)
   held_ += dt;
   // stopped by the collision monitor while pointing off the line: back to the line, all the way, although the turn itself
   // ends the stop
-  const bool stopped = in.stopped > p_.stopped_time, aligned = std::fabs(off_line_) < kAligned;
+  const bool stopped = in.stopped > p_.stopped_time, aligned = !p_.realign || std::fabs(off_line_) < kAligned;
   realign_ = !aligned && (realign_ || stopped);
   if (held_ > p_.max_time || (stopped && aligned)) {
     held_ = 0.0;                  // the robot is held, and not for being off the line: Nav2's turn
@@ -100,12 +101,30 @@ Command StraightClimb::step(const Input & in)
     return cmd;
   }
   changed_ = true;
+  wall_step_ = 0.0;
   if (realign_ || std::fabs(off_line_) > p_.turn_angle) {
     return {0.0, 0.0, std::copysign(p_.angular_vel, off_line_)};
   }
   // along the line, also when the robot points a little off it: walking where it points, it would drift into a wall
   const double v = std::max(cmd.vx, p_.linear_vel);
-  return {v, std::clamp(v * std::tan(off_line_), -p_.lateral_vel, p_.lateral_vel),
+  if (p_.wall_vel > 0.0) {
+    // the place between the walls: a foot beside a wall catches on the steps' edges there
+    const bool l = in.left < p_.wall_range, r = in.right < p_.wall_range;
+    double off = 0.0;             // m to go to the left
+    if (l && r) {
+      off = 0.5 * (in.left - in.right);
+    } else if (l) {
+      off = std::min(0.0, in.left - p_.wall_clear);
+    } else if (r) {
+      off = std::max(0.0, p_.wall_clear - in.right);
+    }
+    if (std::fabs(off) > kWallDeadBand) {
+      wall_step_ = std::clamp(p_.wall_gain * off, -p_.wall_vel, p_.wall_vel);
+    }
+  }
+  const double side = std::max(p_.lateral_vel, p_.wall_vel);
+  return {v,
+    std::clamp(std::clamp(v * std::tan(off_line_), -p_.lateral_vel, p_.lateral_vel) + wall_step_, -side, side),
     std::clamp(p_.gain * off_line_, -p_.max_steer, p_.max_steer)};
 }
 

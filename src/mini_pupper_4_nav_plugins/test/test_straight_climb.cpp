@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <limits>
 
 #include "mini_pupper_4_nav_plugins/straight_climb.hpp"
 
@@ -17,6 +18,7 @@ constexpr double kRate = 10.0;      // Hz, the controller's
 struct Robot
 {
   double front{0.0}, hind{0.0}, left{0.0}, nose_up{0.0}, uphill{0.0}, yaw{0.0}, stopped{0.0};
+  double wall_left{std::numeric_limits<double>::infinity()}, wall_right{std::numeric_limits<double>::infinity()};
 
   StraightClimb::Input input(double t, const Command & cmd) const
   {
@@ -33,6 +35,8 @@ struct Robot
     in.yaw = yaw;
     in.command = cmd;
     in.stopped = stopped;
+    in.left = wall_left;
+    in.right = wall_right;
     return in;
   }
 };
@@ -185,4 +189,76 @@ TEST(StraightClimb, PassesForAWhileWhenHeldForLong)
   EXPECT_FALSE(run.rule.changed());
   run(4.0, onStairs(), kTurn);
   EXPECT_TRUE(run.rule.changed());
+}
+
+TEST(StraightClimb, StoppedOffTheLineGivesWayWhenItDoesNotTurnBack)
+{
+  StraightClimb::Parameters p;
+  p.realign = false;
+  Walk run;
+  run.rule = StraightClimb(p);
+  Robot r = onStairs();
+  run(2.0, r, kWalk);
+  r.yaw = 0.2;
+  r.uphill = -0.2;
+  r.stopped = 1.0;
+  run(0.2, r, kWalk);
+  EXPECT_FALSE(run.rule.changed());
+}
+
+TEST(StraightClimb, StepsAwayFromAWallOnOneSide)
+{
+  StraightClimb::Parameters p;
+  p.wall_vel = 0.08;
+  Walk run;
+  run.rule = StraightClimb(p);
+  Robot r = onStairs();
+  r.wall_left = 0.06;
+  Command c = run(2.0, r, kWalk);
+  EXPECT_DOUBLE_EQ(c.vx, 0.12);
+  EXPECT_DOUBLE_EQ(c.vy, -0.08);
+  r.wall_left = 0.11;
+  c = run(0.1, r, kWalk);
+  EXPECT_NEAR(c.vy, -0.04, 1e-9);
+  r.wall_left = 0.20;                 // far enough
+  c = run(0.1, r, kWalk);
+  EXPECT_DOUBLE_EQ(c.vy, 0.0);
+  r.wall_left = std::numeric_limits<double>::infinity();
+  r.wall_right = 0.05;
+  c = run(0.1, r, kWalk);
+  EXPECT_DOUBLE_EQ(c.vy, 0.08);
+}
+
+TEST(StraightClimb, KeepsTheMiddleBetweenTwoWalls)
+{
+  StraightClimb::Parameters p;
+  p.wall_vel = 0.08;
+  Walk run;
+  run.rule = StraightClimb(p);
+  Robot r = onStairs();
+  r.wall_left = 0.15;
+  r.wall_right = 0.20;
+  Command c = run(2.0, r, kWalk);
+  EXPECT_NEAR(c.vy, -0.05, 1e-9);
+  r.wall_left = 0.18;                 // within a centimetre of the middle
+  r.wall_right = 0.17;
+  c = run(0.1, r, kWalk);
+  EXPECT_DOUBLE_EQ(c.vy, 0.0);
+}
+
+TEST(StraightClimb, NoStepAwayFromAWallOnTheFlatOrWithoutTheSetting)
+{
+  StraightClimb::Parameters p;
+  p.wall_vel = 0.08;
+  Walk run;
+  run.rule = StraightClimb(p);
+  Robot r;
+  r.wall_left = 0.05;
+  Command c = run(2.0, r, kWalk);
+  EXPECT_DOUBLE_EQ(c.vy, 0.0);
+  Walk plain;
+  r = onStairs();
+  r.wall_left = 0.05;
+  c = plain(2.0, r, kWalk);
+  EXPECT_DOUBLE_EQ(c.vy, 0.0);
 }

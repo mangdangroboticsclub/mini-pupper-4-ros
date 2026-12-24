@@ -4,6 +4,7 @@
 
 #include <array>
 #include <deque>
+#include <limits>
 
 namespace mini_pupper_4_nav_plugins
 {
@@ -44,6 +45,11 @@ public:
     double turn_angle{0.3};       // rad off the line from which it turns on the spot
     double gain{1.5};             // rad/s per rad, walking
     double max_steer{0.3};        // rad/s, walking
+    bool realign{true};           // stopped by the collision monitor while off the line: turn back to it on the spot
+    double wall_vel{0.0};         // m/s, the fastest sideways step away from a side wall (0: none)
+    double wall_clear{0.13};      // m the body's centre line keeps from a wall on one side
+    double wall_range{0.30};      // m: between two walls nearer than this, it keeps the middle
+    double wall_gain{2.0};        // m/s per m
     double line_time{1.0};        // s: how fast gravity corrects the line at first; later the line is the climb's average
     double max_time{60.0};        // s of holding the line, after which the commands pass for pass_time
     double pass_time{4.0};        // s
@@ -59,6 +65,8 @@ public:
     double yaw{0.0};              // the robot's heading in a frame that doesn't jump (rad)
     Command command;
     double stopped{0.0};          // s for which the collision monitor has been stopping the robot
+    // m from the body's centre line to the nearest thing beside the body, on each side (infinity: nothing seen)
+    double left{std::numeric_limits<double>::infinity()}, right{std::numeric_limits<double>::infinity()};
   };
 
   StraightClimb() = default;
@@ -73,6 +81,7 @@ public:
   bool changed() const {return changed_;}
   double rise() const {return rise_;}             // m
   double offLine() const {return off_line_;}      // rad, + when the line is to the left
+  double wallStep() const {return wall_step_;}    // m/s, + to the left
 
 private:
   struct Sample
@@ -84,7 +93,7 @@ private:
   std::deque<Sample> samples_;
   bool climbing_{false}, changed_{false}, walking_{false}, low_{false}, realign_{false};
   double last_t_{0.0}, low_since_{0.0}, held_{0.0}, pass_until_{-1e18};
-  double rise_{0.0}, line_{0.0}, off_line_{0.0};
+  double rise_{0.0}, line_{0.0}, off_line_{0.0}, wall_step_{0.0};
 };
 
 }  // namespace mini_pupper_4_nav_plugins

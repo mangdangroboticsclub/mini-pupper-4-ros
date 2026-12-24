@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "mini_pupper_4_nav_plugins/straight_climb_controller.hpp"
 
+#include <array>
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -50,6 +52,15 @@ void StraightClimbController::configure(
   p.lateral_vel = parameter("climb_lateral_vel", p.lateral_vel);
   p.angular_vel = parameter("climb_angular_vel", p.angular_vel);
   p.turn_angle = parameter("climb_turn_angle", p.turn_angle);
+  p.gain = parameter("climb_gain", p.gain);
+  p.max_steer = parameter("climb_max_steer", p.max_steer);
+  p.realign = parameter("climb_realign", p.realign);
+  p.wall_vel = parameter("climb_wall_vel", p.wall_vel);
+  p.wall_clear = parameter("climb_wall_clear", p.wall_clear);
+  p.wall_range = parameter("climb_wall_range", p.wall_range);
+  walls_ = p.wall_vel > 0.0;
+  wall_range_ = p.wall_range;
+  wall_reach_ = parameter("climb_wall_reach", wall_reach_);     // m ahead of and behind the body's centre that count as beside it
   p.max_time = parameter("climb_max_time", p.max_time);
   p.pass_time = parameter("climb_pass_time", p.pass_time);
   rule_ = StraightClimb(p);
@@ -76,6 +87,14 @@ void StraightClimbController::configure(
       std::lock_guard<std::mutex> lock(mutex_);
       imu_ = std::move(m);
     });
+  if (walls_) {
+    scan_sub_ = node->create_subscription<sensor_msgs::msg::LaserScan>(
+      parameter("climb_scan_topic", std::string("scan")), rclcpp::SensorDataQoS().keep_last(1),
+      [this](sensor_msgs::msg::LaserScan::ConstSharedPtr m) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        scan_ = std::move(m);
+      });
+  }
   monitor_sub_ = node->create_subscription<nav2_msgs::msg::CollisionMonitorState>(
     "collision_monitor_state", rclcpp::QoS(10),
     [this](nav2_msgs::msg::CollisionMonitorState::ConstSharedPtr m) {
@@ -96,6 +115,7 @@ void StraightClimbController::cleanup()
   primary_->cleanup();
   primary_.reset();
   imu_sub_.reset();
+  scan_sub_.reset();
   monitor_sub_.reset();
   state_pub_.reset();
 }
@@ -184,6 +204,49 @@ bool StraightClimbController::readFeet(StraightClimb::Input & in)
   return true;
 }
 
+void StraightClimbController::readWalls(StraightClimb::Input & in)
+{
+  sensor_msgs::msg::LaserScan::ConstSharedPtr scan;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    scan = scan_;
+  }
+  if (!scan || (clock_->now() - rclcpp::Time(scan->header.stamp, clock_->get_clock_type())).seconds() > max_age_) {
+    RCLCPP_WARN_THROTTLE(logger_, *clock_, 5000, "no recent scan: side walls are not noticed");
+    return;
+  }
+  tf2::Transform lidar;
+  try {
+    tf2::fromMsg(tf_->lookupTransform(base_frame_, scan->header.frame_id, tf2::TimePointZero).transform, lidar);
+  } catch (const tf2::TransformException & e) {
+    RCLCPP_WARN_THROTTLE(logger_, *clock_, 5000, "side walls are not noticed: %s", e.what());
+    return;
+  }
+  // the points beside the body, in its own frame; the second nearest on each side, so that one stray point doesn't count
+  std::array<std::array<double, 2>, 2> nearest;
+  nearest.fill({std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()});
+  for (size_t i = 0; i < scan->ranges.size(); ++i) {
+    const double r = scan->ranges[i], a = scan->angle_min + i * scan->angle_increment;
+    if (!std::isfinite(r) || r < scan->range_min || r > scan->range_max) {
+      continue;
+    }
+    const tf2::Vector3 p = lidar * tf2::Vector3(r * std::cos(a), r * std::sin(a), 0.0);
+    const double d = std::fabs(p.y());
+    if (std::fabs(p.x()) > wall_reach_ || d < 0.03 || d > wall_range_) {
+      continue;
+    }
+    auto & n = nearest[p.y() > 0.0 ? 0 : 1];
+    if (d < n[0]) {
+      n[1] = n[0];
+      n[0] = d;
+    } else if (d < n[1]) {
+      n[1] = d;
+    }
+  }
+  in.left = nearest[0][1];
+  in.right = nearest[1][1];
+}
+
 geometry_msgs::msg::TwistStamped StraightClimbController::computeVelocityCommands(
   const geometry_msgs::msg::PoseStamped & pose, const geometry_msgs::msg::Twist & velocity,
   nav2_core::GoalChecker * goal_checker)
@@ -192,6 +255,9 @@ geometry_msgs::msg::TwistStamped StraightClimbController::computeVelocityCommand
   StraightClimb::Input in;
   if (!readFeet(in)) {
     return out;
+  }
+  if (walls_) {
+    readWalls(in);
   }
   in.t = clock_->now().seconds();
   in.yaw = tf2::getYaw(pose.pose.orientation);
@@ -205,7 +271,8 @@ geometry_msgs::msg::TwistStamped StraightClimbController::computeVelocityCommand
   }
   std_msgs::msg::Float32MultiArray state;
   state.data = {rule_.climbing() ? 1.0f : 0.0f, static_cast<float>(1000.0 * rule_.rise()),
-    static_cast<float>(180.0 / M_PI * rule_.offLine()), rule_.changed() ? 1.0f : 0.0f};
+    static_cast<float>(180.0 / M_PI * rule_.offLine()), rule_.changed() ? 1.0f : 0.0f,
+    static_cast<float>(in.left), static_cast<float>(in.right), static_cast<float>(rule_.wallStep())};
   state_pub_->publish(state);
   out.twist.linear.x = c.vx;
   out.twist.linear.y = c.vy;
