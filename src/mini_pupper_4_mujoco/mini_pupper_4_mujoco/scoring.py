@@ -16,6 +16,11 @@ HELD_V = 0.01       # m/s
 HELD_W = 0.05       # rad/s
 
 
+def wrap(a: float) -> float:
+    """An angle in rad, brought between -pi and pi."""
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
 def within(x: float, y: float, target, radius: float = 0.0) -> bool:
     """target: (x, y, radius, yaw); ``radius`` > 0 overrides the target's."""
     return math.hypot(x - target[0], y - target[1]) < (radius or target[2])
