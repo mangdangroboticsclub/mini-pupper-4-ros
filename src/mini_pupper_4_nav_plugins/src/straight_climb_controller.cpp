@@ -21,6 +21,12 @@
 namespace mini_pupper_4_nav_plugins
 {
 
+namespace
+{
+constexpr double kWallsWithin = 3.0;      // m: walls further away don't count for their direction
+constexpr double kChord = 0.08;           // rad between two points of a wall whose direction is read
+}  // namespace
+
 StraightClimbController::StraightClimbController()
 : loader_("nav2_core", "nav2_core::Controller")
 {
@@ -59,7 +65,10 @@ void StraightClimbController::configure(
   p.wall_vel = parameter("climb_wall_vel", p.wall_vel);
   p.wall_clear = parameter("climb_wall_clear", p.wall_clear);
   p.wall_range = parameter("climb_wall_range", p.wall_range);
-  walls_ = p.wall_vel > 0.0;
+  p.wall_line = parameter("climb_wall_line", p.wall_line);
+  p.wall_steer = parameter("climb_wall_steer", p.wall_steer);
+  p.wall_aim = parameter("climb_wall_aim", p.wall_aim);
+  walls_ = p.wall_vel > 0.0 || p.wall_line || p.wall_steer > 0.0;
   wall_range_ = p.wall_range;
   wall_reach_ = parameter("climb_wall_reach", wall_reach_);     // m ahead of and behind the body's centre that count as beside it
   p.max_time = parameter("climb_max_time", p.max_time);
@@ -226,12 +235,16 @@ void StraightClimbController::readWalls(StraightClimb::Input & in)
   // the points beside the body, in its own frame; the second nearest on each side, so that one stray point doesn't count
   std::array<std::array<double, 2>, 2> nearest;
   nearest.fill({std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()});
+  std::vector<Point> points(scan->ranges.size(), {std::numeric_limits<double>::quiet_NaN(), 0.0});
   for (size_t i = 0; i < scan->ranges.size(); ++i) {
     const double r = scan->ranges[i], a = scan->angle_min + i * scan->angle_increment;
     if (!std::isfinite(r) || r < scan->range_min || r > scan->range_max) {
       continue;
     }
     const tf2::Vector3 p = lidar * tf2::Vector3(r * std::cos(a), r * std::sin(a), 0.0);
+    if (r < kWallsWithin) {
+      points[i] = {p.x(), p.y()};
+    }
     const double d = std::fabs(p.y());
     if (std::fabs(p.x()) > wall_reach_ || d < 0.03 || d > wall_range_) {
       continue;
@@ -246,6 +259,7 @@ void StraightClimbController::readWalls(StraightClimb::Input & in)
   }
   in.left = nearest[0][1];
   in.right = nearest[1][1];
+  in.walls = wallDirection(points, static_cast<int>(std::lround(kChord / std::max(1e-3, std::fabs(static_cast<double>(scan->angle_increment))))));
 }
 
 geometry_msgs::msg::TwistStamped StraightClimbController::computeVelocityCommands(
@@ -273,7 +287,8 @@ geometry_msgs::msg::TwistStamped StraightClimbController::computeVelocityCommand
   std_msgs::msg::Float32MultiArray state;
   state.data = {rule_.climbing() ? 1.0f : 0.0f, static_cast<float>(1000.0 * rule_.rise()),
     static_cast<float>(180.0 / M_PI * rule_.offLine()), rule_.changed() ? 1.0f : 0.0f,
-    static_cast<float>(in.left), static_cast<float>(in.right), static_cast<float>(rule_.wallStep())};
+    static_cast<float>(in.left), static_cast<float>(in.right), static_cast<float>(rule_.wallStep()),
+    static_cast<float>(180.0 / M_PI * in.walls), static_cast<float>(180.0 / M_PI * rule_.aim()), rule_.wallLine() ? 1.0f : 0.0f};
   state_pub_->publish(state);
   out.twist.linear.x = c.vx;
   out.twist.linear.y = c.vy;

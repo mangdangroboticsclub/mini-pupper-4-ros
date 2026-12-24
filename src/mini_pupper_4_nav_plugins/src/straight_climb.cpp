@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <vector>
 
 namespace mini_pupper_4_nav_plugins
 {
@@ -13,10 +15,20 @@ constexpr double kStill = 1e-3;
 constexpr double kClearTilt = 7.0 * M_PI / 180.0;      // rad: under it gravity doesn't show the uphill direction
 constexpr double kAligned = 0.05;         // rad
 constexpr double kWallDeadBand = 0.01;    // m
+constexpr double kQuarter = 0.5 * M_PI;
+constexpr double kWallsLost = 3.0;        // s without a wall in sight, after which gravity's line counts again
+constexpr double kMinWall = 0.10;         // m of wall in sight
+constexpr double kMinAgree = 0.3;         // 1: all walls are parallel or square to each other; 0: any direction
 
 double wrap(double a)
 {
   return std::remainder(a, 2.0 * M_PI);
+}
+
+// the angle within an eighth of a turn, for a direction that repeats every quarter turn
+double wrapQuarter(double a)
+{
+  return std::remainder(a, kQuarter);
 }
 
 double height(const Vec3 & foot, const Vec3 & up)
@@ -25,10 +37,78 @@ double height(const Vec3 & foot, const Vec3 & up)
 }
 }  // namespace
 
+double wallDirection(const std::vector<Point> & scan, int step)
+{
+  struct Chord
+  {
+    double angle, length;
+  };
+  const size_t n = scan.size(), k = static_cast<size_t>(std::max(2, step));
+  std::vector<Chord> chords;
+  double all = 0.0, c = 0.0, s = 0.0;
+  for (size_t i = 0; i < n && n > 2 * k; ++i) {
+    const Point & a = scan[i], & m = scan[(i + k / 2) % n], & b = scan[(i + k) % n];
+    const double dx = b.x - a.x, dy = b.y - a.y, length = std::hypot(dx, dy);
+    // not over a gap, and not across a corner: the point between lies on the chord (a NaN fails too)
+    if (!(length > 0.03 && length < 0.25) || !(std::fabs(dx * (m.y - a.y) - dy * (m.x - a.x)) < 0.008 * length)) {
+      continue;
+    }
+    chords.push_back({std::atan2(dy, dx), length});
+    all += length;
+    c += length * std::cos(4.0 * chords.back().angle);
+    s += length * std::sin(4.0 * chords.back().angle);
+  }
+  if (all < kMinWall || std::hypot(c, s) < kMinAgree * all) {
+    return std::numeric_limits<double>::quiet_NaN();
+  }
+  double angle = std::atan2(s, c) / 4.0;
+  for (const double near : {0.21, 0.105}) {       // again, with only the chords close to the result
+    c = s = 0.0;
+    for (const auto & chord : chords) {
+      if (std::fabs(wrapQuarter(chord.angle - angle)) < near) {
+        c += chord.length * std::cos(4.0 * chord.angle);
+        s += chord.length * std::sin(4.0 * chord.angle);
+      }
+    }
+    if (std::hypot(c, s) < 1e-9) {
+      return std::numeric_limits<double>::quiet_NaN();
+    }
+    angle = std::atan2(s, c) / 4.0;
+  }
+  return angle;
+}
+
+void StraightClimb::readWallLine(const Input & in)
+{
+  if (!std::isfinite(in.walls)) {
+    return;
+  }
+  const double a = 4.0 * (in.yaw + in.walls), since = in.t - walls_t_;
+  const double k = since > kWallsLost || since < 0.0 ? 1.0 : std::min(1.0, since / p_.wall_line_time);
+  walls_c_ += k * (std::cos(a) - walls_c_);
+  walls_s_ += k * (std::sin(a) - walls_s_);
+  walls_t_ = in.t;
+}
+
+double StraightClimb::place(const Input & in) const
+{
+  const bool l = in.left < p_.wall_range, r = in.right < p_.wall_range;
+  double off = 0.0;
+  if (l && r) {
+    off = 0.5 * (in.left - in.right);
+  } else if (l) {
+    off = std::min(0.0, in.left - p_.wall_clear);
+  } else if (r) {
+    off = std::max(0.0, p_.wall_clear - in.right);
+  }
+  return std::fabs(off) > kWallDeadBand ? off : 0.0;
+}
+
 Command StraightClimb::step(const Input & in)
 {
   const Command & cmd = in.command;
   changed_ = false;
+  readWallLine(in);
   const bool still = std::max({std::fabs(cmd.vx), std::fabs(cmd.vy), std::fabs(cmd.wz)}) < kStill;
   if (still || cmd.vx < -kStill) {
     // a stop or backing up; and a standing robot may hold a foot up, so its feet say nothing about the ground
@@ -87,7 +167,14 @@ Command StraightClimb::step(const Input & in)
   if (!climbing_) {
     return cmd;
   }
-  off_line_ = wrap(line_ + p_.line_offset - in.yaw);
+  double line = wrap(line_ + p_.line_offset);
+  on_walls_ = false;
+  if (p_.wall_line && in.t - walls_t_ < kWallsLost) {
+    const double off = wrapQuarter(std::atan2(walls_s_, walls_c_) / 4.0 - line);
+    on_walls_ = std::fabs(off) < p_.wall_line_max;
+    line = on_walls_ ? wrap(line + off) : line;
+  }
+  off_line_ = wrap(line - in.yaw);
   held_ += dt;
   // stopped by the collision monitor while pointing off the line: back to the line, all the way, although the turn itself
   // ends the stop
@@ -102,30 +189,22 @@ Command StraightClimb::step(const Input & in)
   }
   changed_ = true;
   wall_step_ = 0.0;
-  if (realign_ || std::fabs(off_line_) > p_.turn_angle) {
-    return {0.0, 0.0, std::copysign(p_.angular_vel, off_line_)};
+  // the place between the walls: a foot beside a wall catches on the steps' edges there
+  const double off = place(in);
+  aim_ = std::clamp(p_.wall_steer * off, -p_.wall_aim, p_.wall_aim);
+  const double turn = off_line_ + aim_;
+  if (realign_ || std::fabs(turn) > p_.turn_angle) {
+    return {0.0, 0.0, std::copysign(p_.angular_vel, realign_ ? off_line_ : turn)};
   }
   // along the line, also when the robot points a little off it: walking where it points, it would drift into a wall
   const double v = std::max(cmd.vx, p_.linear_vel);
   if (p_.wall_vel > 0.0) {
-    // the place between the walls: a foot beside a wall catches on the steps' edges there
-    const bool l = in.left < p_.wall_range, r = in.right < p_.wall_range;
-    double off = 0.0;             // m to go to the left
-    if (l && r) {
-      off = 0.5 * (in.left - in.right);
-    } else if (l) {
-      off = std::min(0.0, in.left - p_.wall_clear);
-    } else if (r) {
-      off = std::max(0.0, p_.wall_clear - in.right);
-    }
-    if (std::fabs(off) > kWallDeadBand) {
-      wall_step_ = std::clamp(p_.wall_gain * off, -p_.wall_vel, p_.wall_vel);
-    }
+    wall_step_ = std::clamp(p_.wall_gain * off, -p_.wall_vel, p_.wall_vel);
   }
   const double side = std::max(p_.lateral_vel, p_.wall_vel);
   return {v,
     std::clamp(std::clamp(v * std::tan(off_line_), -p_.lateral_vel, p_.lateral_vel) + wall_step_, -side, side),
-    std::clamp(p_.gain * off_line_, -p_.max_steer, p_.max_steer)};
+    std::clamp(p_.gain * turn, -p_.max_steer, p_.max_steer)};
 }
 
 }  // namespace mini_pupper_4_nav_plugins

@@ -5,6 +5,7 @@
 #include <array>
 #include <deque>
 #include <limits>
+#include <vector>
 
 namespace mini_pupper_4_nav_plugins
 {
@@ -19,6 +20,16 @@ struct Command
   double vx{0.0}, vy{0.0}, wz{0.0};
 };
 
+struct Point
+{
+  double x{0.0}, y{0.0};
+};
+
+// The direction of the walls around the robot, modulo a quarter turn (rad, within an eighth of a turn of the nose), from
+// the points of one level scan in the order of its beams; a beam without a hit is a NaN. NaN if there's too little wall
+// or the walls don't agree. `step`: how many beams apart two points of a wall are compared.
+double wallDirection(const std::vector<Point> & scan, int step);
+
 // Up a step or stairs: first straight up, then the path's curve. The rule alone, without ROS (StraightClimbController
 // feeds it).
 //
@@ -30,6 +41,9 @@ struct Command
 // robot always has a foot of each pair on the ground, so this is the ground's rise under the feet, whatever the body does:
 // about 0 on a flat floor, and the height of the last step until the hind feet have climbed it. A slope across the robot
 // doesn't count.
+//
+// Uphill is felt from gravity. That's a rough direction, because a walking body leans; with `wall_line` the line is the
+// direction of the walls around the robot that lies nearest to it.
 class StraightClimb
 {
 public:
@@ -50,7 +64,12 @@ public:
     double wall_clear{0.13};      // m the body's centre line keeps from a wall on one side
     double wall_range{0.30};      // m: between two walls nearer than this, it keeps the middle
     double wall_gain{2.0};        // m/s per m
-    double line_offset{0.0};      // rad added to the line, to the left: for a body that leans while it walks
+    double line_offset{0.0};      // rad added to gravity's line, to the left: for a body that leans while it walks
+    bool wall_line{false};        // the line is the direction of the walls nearest to gravity's line
+    double wall_line_max{0.6};    // rad between the two, above which gravity's line stays
+    double wall_line_time{1.5};   // s over which the walls' direction is averaged
+    double wall_steer{0.0};       // rad per m: aim this much towards the place between the walls (0: straight along the line)
+    double wall_aim{0.2};         // rad, the most of that
     double line_time{1.0};        // s: how fast gravity corrects the line at first; later the line is the climb's average
     double max_time{60.0};        // s of holding the line, after which the commands pass for pass_time
     double pass_time{4.0};        // s
@@ -68,6 +87,7 @@ public:
     double stopped{0.0};          // s for which the collision monitor has been stopping the robot
     // m from the body's centre line to the nearest thing beside the body, on each side (infinity: nothing seen)
     double left{std::numeric_limits<double>::infinity()}, right{std::numeric_limits<double>::infinity()};
+    double walls{std::numeric_limits<double>::quiet_NaN()};      // wallDirection() of the newest scan
   };
 
   StraightClimb() = default;
@@ -82,6 +102,8 @@ public:
   bool changed() const {return changed_;}
   double rise() const {return rise_;}             // m
   double offLine() const {return off_line_;}      // rad, + when the line is to the left
+  double aim() const {return aim_;}               // rad, + when it aims to the left of the line, towards the middle
+  bool wallLine() const {return on_walls_;}       // the line is the walls'
   double wallStep() const {return wall_step_;}    // m/s, + to the left
 
 private:
@@ -90,11 +112,17 @@ private:
     double t, rise, up_x, up_y;                   // up_x, up_y: the uphill vector in the frame of `yaw`
   };
 
+  double place(const Input & in) const;           // m to go to the left, to the place between the walls
+  void readWallLine(const Input & in);
+
   Parameters p_;
   std::deque<Sample> samples_;
   bool climbing_{false}, changed_{false}, walking_{false}, low_{false}, realign_{false};
   double last_t_{0.0}, low_since_{0.0}, held_{0.0}, pass_until_{-1e18};
-  double rise_{0.0}, line_{0.0}, off_line_{0.0}, wall_step_{0.0};
+  double rise_{0.0}, line_{0.0}, off_line_{0.0}, wall_step_{0.0}, aim_{0.0};
+  bool on_walls_{false};
+  double walls_c_{0.0}, walls_s_{0.0};            // the walls' direction in the frame of `yaw`: a mean of its fourfold angle
+  double walls_t_{-1e18};
 };
 
 }  // namespace mini_pupper_4_nav_plugins
