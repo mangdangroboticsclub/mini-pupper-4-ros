@@ -144,6 +144,7 @@ controller_server:
 | `climb_line_offset` | `0.0` | radians added to the line, to the left (negative: to the right), for a robot that swings to one side on the first step |
 | `climb_angular_vel` | `0.6` | rad/s, the turn on the spot back to the line |
 | `climb_turn_angle` | `0.3` | radians off the line from which it turns on the spot |
+| `climb_turn_through` | `false` | carry such a turn through to the line; otherwise it ends as soon as the robot is under `climb_turn_angle` |
 | `climb_max_time` | `60.0` | seconds of climbing after which the primary controller gets a turn |
 | `climb_pass_time` | `4.0` | seconds of that turn |
 | `climb_foot_frames` | `front_left_leg_lower_link`, ... | the TF frames that carry the feet: front left, front right, back left, back right |

@@ -121,6 +121,27 @@ TEST(StraightClimb, TurnsBackOnTheSpotWhenFarOffTheLine)
   EXPECT_DOUBLE_EQ(c.wz, -0.6);
 }
 
+TEST(StraightClimb, CarriesATurnOnTheSpotThroughToTheLine)
+{
+  for (const bool through : {false, true}) {
+    StraightClimb::Parameters p;
+    p.turn_through = through;
+    Walk run;
+    run.rule = StraightClimb(p);
+    Robot r = onStairs();
+    run(2.0, r, kWalk);
+    r.yaw = 0.35;
+    r.uphill = -0.35;
+    EXPECT_DOUBLE_EQ(run(0.1, r, kWalk).vx, 0.0);
+    r.yaw = 0.2;                      // under the angle at which it began
+    r.uphill = -0.2;
+    EXPECT_DOUBLE_EQ(run(0.1, r, kWalk).vx, through ? 0.0 : 0.12);
+    r.yaw = 0.01;
+    r.uphill = -0.01;
+    EXPECT_DOUBLE_EQ(run(0.1, r, kWalk).vx, 0.12);
+  }
+}
+
 TEST(StraightClimb, WalksAlongTheLineWhenPointingOffIt)
 {
   StraightClimb::Parameters p;

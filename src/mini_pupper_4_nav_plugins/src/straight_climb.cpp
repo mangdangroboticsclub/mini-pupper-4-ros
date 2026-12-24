@@ -204,7 +204,8 @@ Command StraightClimb::step(const Input & in)
   // stopped by the collision monitor while pointing off the line: back to the line, all the way, although the turn itself
   // ends the stop
   const bool stopped = in.stopped > p_.stopped_time, aligned = !p_.realign || std::fabs(off_line_) < kAligned;
-  realign_ = !aligned && (realign_ || stopped);
+  const bool far = p_.turn_through && std::fabs(off_line_) > p_.turn_angle;
+  realign_ = far || (std::fabs(off_line_) >= kAligned && (p_.realign || p_.turn_through) && (realign_ || (stopped && !aligned)));
   if (held_ > p_.max_time || (stopped && aligned)) {
     held_ = 0.0;                  // the robot is held, and not for being off the line: Nav2's turn
     pass_until_ = in.t + p_.pass_time;

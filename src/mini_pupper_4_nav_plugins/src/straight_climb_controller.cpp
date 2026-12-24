@@ -57,6 +57,7 @@ void StraightClimbController::configure(
   p.lateral_vel = parameter("climb_lateral_vel", p.lateral_vel);
   p.angular_vel = parameter("climb_angular_vel", p.angular_vel);
   p.turn_angle = parameter("climb_turn_angle", p.turn_angle);
+  p.turn_through = parameter("climb_turn_through", p.turn_through);
   p.gain = parameter("climb_gain", p.gain);
   p.max_steer = parameter("climb_max_steer", p.max_steer);
   p.realign = parameter("climb_realign", p.realign);

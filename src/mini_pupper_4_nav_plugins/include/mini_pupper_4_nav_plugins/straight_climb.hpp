@@ -57,6 +57,7 @@ public:
     double lateral_vel{0.0};      // m/s, the fastest sideways step: along the line although the robot points off it (0: none)
     double angular_vel{0.6};      // rad/s, turning back to the line on the spot
     double turn_angle{0.3};       // rad off the line from which it turns on the spot
+    bool turn_through{false};     // a turn on the spot goes on until it's on the line, not only until it's under turn_angle
     double gain{1.5};             // rad/s per rad, walking
     double max_steer{0.3};        // rad/s, walking
     bool realign{true};           // stopped by the collision monitor while off the line: turn back to it on the spot
