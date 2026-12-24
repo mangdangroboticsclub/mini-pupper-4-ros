@@ -19,7 +19,8 @@
 #   SCALE        this robot's odometry scale (default 1.0)        GAIT         rl (default) or classic
 #   NAV=X        the Nav2 file config/nav2_<gait>_robot_X.yaml instead of the default: slopes (never turns on the
 #                spot, for slopes), fast (the RL walker at 0.12 m/s instead of 0.10),
-#                steady (0.12 m/s without slowing down, for steps)
+#                steady (0.12 m/s without slowing down, for steps), climb (steady, and steps are taken straight before the
+#                path turns)
 #   SERVO_MODE   current (default: the servo board's walking preset) or pwm (the gains the policies were identified with)
 #   STALL        the odometry's stall watch: log (default: log a walk in place), on (Nav2 then backs up and tries
 #                again) or off
@@ -76,7 +77,7 @@ say "$(grep -o "'temp_now_c': [0-9.]*" "$LOG" | tail -1 | sed "s/'temp_now_c': /
 if [ "${BAG:-1}" = 1 ]; then   # before arming: a new ROS process stalls the others for about a third of a second on the Pi
   start_bg bag ros2 bag record -o "$OUT/bag" /tf /tf_static /odom /scan /scan_raw /joint_states /cmd_vel /cmd_vel_nav /cmd_vel_smoothed \
     /imu/data /global_costmap/costmap /locomotion/state /plan /goal_pose /map /collision_monitor_state \
-    /joint_trajectory_controller/joint_trajectory /stall
+    /joint_trajectory_controller/joint_trajectory /stall /straight_climb
   BAG_PID=$LAST_PID
 fi
 start_bg load bash -c 'while true; do echo "== $(date +%H:%M:%S) $(vcgencmd measure_temp 2>/dev/null)"; top -b -d 2 -n 2 -w 160 | awk "/^top -/{n++} n==2" | head -16; sleep 3; done'
