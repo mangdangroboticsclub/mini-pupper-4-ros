@@ -16,8 +16,11 @@ constexpr double kClearTilt = 7.0 * M_PI / 180.0;      // rad: under it gravity 
 constexpr double kAligned = 0.05;         // rad
 constexpr double kWallDeadBand = 0.01;    // m
 constexpr double kQuarter = 0.5 * M_PI;
-constexpr double kWallsLost = 3.0;        // s without a wall in sight, after which gravity's line counts again
-constexpr double kMinWall = 0.10;         // m of wall in sight
+constexpr double kWallsLost = 10.0;       // s without a wall in sight, after which gravity's line counts again
+constexpr double kWrongWall = 1.0;        // rad from gravity's average, above which the line isn't along the right walls
+constexpr double kChord = 0.09;           // m between two points of a wall whose direction is read
+constexpr double kLongestChord = 0.25;    // m
+constexpr double kMinWall = 0.15;         // m of wall in sight
 constexpr double kMinAgree = 0.3;         // 1: all walls are parallel or square to each other; 0: any direction
 
 double wrap(double a)
@@ -37,26 +40,46 @@ double height(const Vec3 & foot, const Vec3 & up)
 }
 }  // namespace
 
-double wallDirection(const std::vector<Point> & scan, int step)
+double wallDirection(const std::vector<Point> & scan)
 {
   struct Chord
   {
     double angle, length;
   };
-  const size_t n = scan.size(), k = static_cast<size_t>(std::max(2, step));
+  const size_t n = scan.size();
   std::vector<Chord> chords;
   double all = 0.0, c = 0.0, s = 0.0;
-  for (size_t i = 0; i < n && n > 2 * k; ++i) {
-    const Point & a = scan[i], & m = scan[(i + k / 2) % n], & b = scan[(i + k) % n];
-    const double dx = b.x - a.x, dy = b.y - a.y, length = std::hypot(dx, dy);
-    // not over a gap, and not across a corner: the point between lies on the chord (a NaN fails too)
-    if (!(length > 0.03 && length < 0.25) || !(std::fabs(dx * (m.y - a.y) - dy * (m.x - a.x)) < 0.008 * length)) {
+  for (size_t i = 0; i < n; ++i) {
+    // to the first point kChord away: beside a wall that's many beams, far from it a few
+    const Point & a = scan[i];
+    size_t k = 2;
+    double dx = 0.0, dy = 0.0, length = 0.0;
+    for (; k <= n / 10; ++k) {
+      dx = scan[(i + k) % n].x - a.x;
+      dy = scan[(i + k) % n].y - a.y;
+      length = std::hypot(dx, dy);
+      if (length >= kChord) {         // a NaN doesn't
+        break;
+      }
+    }
+    if (k > n / 10 || length > kLongestChord) {
       continue;
     }
-    chords.push_back({std::atan2(dy, dx), length});
-    all += length;
-    c += length * std::cos(4.0 * chords.back().angle);
-    s += length * std::sin(4.0 * chords.back().angle);
+    // not over a gap, and not across a corner: the point in the middle of the beams lies on the chord, away from its ends
+    const Point & m = scan[(i + k / 2) % n], & next = scan[(i + 1) % n];
+    const double to_m = std::hypot(m.x - a.x, m.y - a.y) / length;
+    if (!(std::fabs(dx * (m.y - a.y) - dy * (m.x - a.x)) < 0.008 * length && to_m > 0.15 && to_m < 0.85)) {
+      continue;
+    }
+    // each chord counts with the wall up to the next beam, so that a wall counts by its length and not by its beams
+    const double weight = std::hypot(next.x - a.x, next.y - a.y);
+    if (!(weight < 0.1)) {
+      continue;
+    }
+    chords.push_back({std::atan2(dy, dx), weight});
+    all += weight;
+    c += weight * std::cos(4.0 * chords.back().angle);
+    s += weight * std::sin(4.0 * chords.back().angle);
   }
   if (all < kMinWall || std::hypot(c, s) < kMinAgree * all) {
     return std::numeric_limits<double>::quiet_NaN();
@@ -146,7 +169,7 @@ Command StraightClimb::step(const Input & in)
     if (!climbing_) {
       if (rise_ > p_.rise_on) {
         climbing_ = true;
-        low_ = realign_ = false;
+        low_ = realign_ = on_walls_ = false;
         held_ = 0.0;
         line_ = uphill;
       }
@@ -168,11 +191,13 @@ Command StraightClimb::step(const Input & in)
     return cmd;
   }
   double line = wrap(line_ + p_.line_offset);
-  on_walls_ = false;
   if (p_.wall_line && in.t - walls_t_ < kWallsLost) {
-    const double off = wrapQuarter(std::atan2(walls_s_, walls_c_) / 4.0 - line);
-    on_walls_ = std::fabs(off) < p_.wall_line_max;
-    line = on_walls_ ? wrap(line + off) : line;
+    // the walls' direction nearest to gravity's line at first, later to the walls' own line
+    const double from = on_walls_ && std::fabs(wrap(walls_line_ - line)) < kWrongWall ? walls_line_ : line;
+    line = walls_line_ = wrap(from + wrapQuarter(std::atan2(walls_s_, walls_c_) / 4.0 - from));
+    on_walls_ = true;
+  } else {
+    on_walls_ = false;
   }
   off_line_ = wrap(line - in.yaw);
   held_ += dt;

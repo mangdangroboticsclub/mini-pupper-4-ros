@@ -295,20 +295,20 @@ StraightClimb::Parameters wallLine()
 TEST(WallDirection, IsThePassagesWhicheverWayTheRobotPoints)
 {
   for (const double turn : {-0.7, -0.3, 0.0, 0.2, 0.6}) {
-    EXPECT_NEAR(wallDirection(passage(0.10, 0.25, 0.6, turn), 6), turn, 0.01) << turn;
-    EXPECT_NEAR(wallDirection(passage(0.10, 0.25, 0.6, turn, 500), 6), turn, 0.01) << turn;
+    EXPECT_NEAR(wallDirection(passage(0.10, 0.25, 0.6, turn)), turn, 0.01) << turn;
+    EXPECT_NEAR(wallDirection(passage(0.10, 0.25, 0.6, turn, 500)), turn, 0.01) << turn;
   }
 }
 
 TEST(WallDirection, OneWallIsEnoughAndNoneIsNone)
 {
   auto scan = passage(0.15, 1e6, 1e6, 0.2);
-  EXPECT_NEAR(wallDirection(scan, 6), 0.2, 0.01);
+  EXPECT_NEAR(wallDirection(scan), 0.2, 0.01);
   for (auto & p : scan) {
     p.x = std::numeric_limits<double>::quiet_NaN();
   }
-  EXPECT_TRUE(std::isnan(wallDirection(scan, 6)));
-  EXPECT_TRUE(std::isnan(wallDirection({}, 6)));
+  EXPECT_TRUE(std::isnan(wallDirection(scan)));
+  EXPECT_TRUE(std::isnan(wallDirection({})));
 }
 
 TEST(WallDirection, ARoundRoomHasNone)
@@ -317,7 +317,7 @@ TEST(WallDirection, ARoundRoomHasNone)
   for (int i = 0; i < 450; ++i) {
     scan.push_back({0.5 * std::cos(2.0 * M_PI * i / 450), 0.5 * std::sin(2.0 * M_PI * i / 450)});
   }
-  EXPECT_TRUE(std::isnan(wallDirection(scan, 6)));
+  EXPECT_TRUE(std::isnan(wallDirection(scan)));
 }
 
 TEST(StraightClimb, TheWallsCorrectGravitysLine)
@@ -338,7 +338,7 @@ TEST(StraightClimb, TheWallsCorrectGravitysLine)
   EXPECT_NEAR(run.rule.offLine(), -1.45, 1e-6);
 }
 
-TEST(StraightClimb, WithoutWallsOrWithOthersGravitysLineStays)
+TEST(StraightClimb, WithoutWallsGravitysLineStays)
 {
   Walk run;
   run.rule = StraightClimb(wallLine());
@@ -347,10 +347,35 @@ TEST(StraightClimb, WithoutWallsOrWithOthersGravitysLineStays)
   run(2.0, r, kWalk);
   EXPECT_FALSE(run.rule.wallLine());
   EXPECT_NEAR(run.rule.offLine(), 0.1, 1e-6);
-  r.walls = 0.1 - 0.7;                // too far from gravity's line to be the stairs' walls
-  run(2.0, r, kWalk);
-  EXPECT_FALSE(run.rule.wallLine());
-  EXPECT_NEAR(run.rule.offLine(), 0.1, 1e-6);
+}
+
+TEST(StraightClimb, KeepsTheWallsOfTheClimbWhenGravityWanders)
+{
+  Walk run;
+  run.rule = StraightClimb(wallLine());
+  Robot r = onStairs();
+  r.walls = 0.0;
+  r.uphill = 0.6;
+  run(3.0, r, kWalk);
+  EXPECT_NEAR(run.rule.offLine(), 0.0, 1e-6);
+  r.uphill = 0.9;                     // over an eighth of a turn, for a while
+  run(3.0, r, kWalk);
+  EXPECT_NEAR(run.rule.offLine(), 0.0, 1e-6);
+  r.uphill = 1.5;                     // but a climb that began along the wrong walls gets the right ones
+  run(30.0, r, kWalk);
+  EXPECT_NEAR(run.rule.offLine(), M_PI / 2.0, 1e-6);
+}
+
+TEST(WallDirection, TheWallsBesideTheBodyCountAsMuchAsFarOnes)
+{
+  // half a metre of wall 6 cm to the left, and further away a crooked one: a scan has many more beams on the near one
+  std::vector<Point> scan;
+  for (int i = 0; i < 450; ++i) {
+    const double a = 2.0 * M_PI * i / 450, y = 0.06, x = y / std::tan(a);
+    scan.push_back(
+      a > 0.0 && a < M_PI && std::fabs(x) < 0.25 ? Point{x, y} : Point{std::numeric_limits<double>::quiet_NaN(), 0.0});
+  }
+  EXPECT_NEAR(wallDirection(scan), 0.0, 0.01);
 }
 
 TEST(StraightClimb, AimsAtTheMiddleBetweenTheWalls)

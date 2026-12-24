@@ -27,8 +27,8 @@ struct Point
 
 // The direction of the walls around the robot, modulo a quarter turn (rad, within an eighth of a turn of the nose), from
 // the points of one level scan in the order of its beams; a beam without a hit is a NaN. NaN if there's too little wall
-// or the walls don't agree. `step`: how many beams apart two points of a wall are compared.
-double wallDirection(const std::vector<Point> & scan, int step);
+// or the walls don't agree.
+double wallDirection(const std::vector<Point> & scan);
 
 // Up a step or stairs: first straight up, then the path's curve. The rule alone, without ROS (StraightClimbController
 // feeds it).
@@ -66,7 +66,6 @@ public:
     double wall_gain{2.0};        // m/s per m
     double line_offset{0.0};      // rad added to gravity's line, to the left: for a body that leans while it walks
     bool wall_line{false};        // the line is the direction of the walls nearest to gravity's line
-    double wall_line_max{0.6};    // rad between the two, above which gravity's line stays
     double wall_line_time{1.5};   // s over which the walls' direction is averaged
     double wall_steer{0.0};       // rad per m: aim this much towards the place between the walls (0: straight along the line)
     double wall_aim{0.2};         // rad, the most of that
@@ -121,6 +120,7 @@ private:
   double last_t_{0.0}, low_since_{0.0}, held_{0.0}, pass_until_{-1e18};
   double rise_{0.0}, line_{0.0}, off_line_{0.0}, wall_step_{0.0}, aim_{0.0};
   bool on_walls_{false};
+  double walls_line_{0.0};                        // the walls' line of this climb
   double walls_c_{0.0}, walls_s_{0.0};            // the walls' direction in the frame of `yaw`: a mean of its fourfold angle
   double walls_t_{-1e18};
 };

@@ -24,7 +24,6 @@ namespace mini_pupper_4_nav_plugins
 namespace
 {
 constexpr double kWallsWithin = 3.0;      // m: walls further away don't count for their direction
-constexpr double kChord = 0.08;           // rad between two points of a wall whose direction is read
 }  // namespace
 
 StraightClimbController::StraightClimbController()
@@ -68,6 +67,7 @@ void StraightClimbController::configure(
   p.wall_line = parameter("climb_wall_line", p.wall_line);
   p.wall_steer = parameter("climb_wall_steer", p.wall_steer);
   p.wall_aim = parameter("climb_wall_aim", p.wall_aim);
+  wall_line_ = p.wall_line;
   walls_ = p.wall_vel > 0.0 || p.wall_line || p.wall_steer > 0.0;
   wall_range_ = p.wall_range;
   wall_reach_ = parameter("climb_wall_reach", wall_reach_);     // m ahead of and behind the body's centre that count as beside it
@@ -191,6 +191,7 @@ bool StraightClimbController::readFeet(StraightClimb::Input & in)
   }
   const tf2::Vector3 up = tf2::Matrix3x3(q.normalized()).getRow(2);
   in.up = {up.x(), up.y(), up.z()};
+  in.yaw = tf2::getYaw(q);
   const tf2::Vector3 offset(foot_offset_[0], foot_offset_[1], foot_offset_[2]);
   for (size_t i = 0; i < 4; ++i) {
     geometry_msgs::msg::TransformStamped t;
@@ -259,7 +260,7 @@ void StraightClimbController::readWalls(StraightClimb::Input & in)
   }
   in.left = nearest[0][1];
   in.right = nearest[1][1];
-  in.walls = wallDirection(points, static_cast<int>(std::lround(kChord / std::max(1e-3, std::fabs(static_cast<double>(scan->angle_increment))))));
+  in.walls = wallDirection(points);
 }
 
 geometry_msgs::msg::TwistStamped StraightClimbController::computeVelocityCommands(
@@ -275,7 +276,9 @@ geometry_msgs::msg::TwistStamped StraightClimbController::computeVelocityCommand
     readWalls(in);
   }
   in.t = clock_->now().seconds();
-  in.yaw = tf2::getYaw(pose.pose.orientation);
+  if (!wall_line_) {
+    in.yaw = tf2::getYaw(pose.pose.orientation);      // else the IMU's own: the odometry's can jump when the computer is busy
+  }
   in.command = {out.twist.linear.x, out.twist.linear.y, out.twist.angular.z};
   const bool was = rule_.climbing(), was_changed = rule_.changed();
   const Command c = rule_.step(in);

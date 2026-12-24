@@ -99,13 +99,15 @@ stand higher than the hind feet, this controller sends the robot straight up
 instead: forward along the uphill line, or a turn on the spot back to it when it
 is far off. When the hind feet are up too, the path has its turn.
 
-The line is gravity's, averaged over the climb and held in the odometry's frame.
+The line is gravity's, averaged over the climb.
 That's a rough direction, because a walking body leans: it can be 10 degrees and
 more off. With `climb_wall_line` the lidar corrects it: walls stand parallel or
 square to the stairs, so the line is the direction of the walls in sight that is
 nearest to gravity's. With `climb_wall_steer` the robot also aims a little towards
 the middle between the walls beside it, so that a drift to one side corrects
-itself. Without walls in sight the line is gravity's again.
+itself. Without walls in sight the line is gravity's again. Leave it off for stairs
+that stand crooked to the walls around them. It holds the line in the frame of the
+IMU's heading, so `imu/data` needs a heading that follows the gyro.
 
 The feet's positions come from TF (the joint angles) and are seen level through
 the IMU. The rise is the height of the lower front foot over the lower hind foot,

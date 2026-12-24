@@ -58,7 +58,7 @@ private:
   std::vector<std::string> foot_frames_;
   std::vector<double> foot_offset_;
   double max_age_{0.5};
-  bool walls_{false};
+  bool walls_{false}, wall_line_{false};
   double wall_reach_{0.12}, wall_range_{0.30};
 
   std::mutex mutex_;                              // the subscriptions run in the node's own thread
