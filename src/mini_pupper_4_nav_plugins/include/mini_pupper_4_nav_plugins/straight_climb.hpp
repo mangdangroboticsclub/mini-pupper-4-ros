@@ -81,7 +81,7 @@ private:
 
   Parameters p_;
   std::deque<Sample> samples_;
-  bool climbing_{false}, changed_{false}, walking_{false}, low_{false};
+  bool climbing_{false}, changed_{false}, walking_{false}, low_{false}, realign_{false};
   double last_t_{0.0}, low_since_{0.0}, held_{0.0}, pass_until_{-1e18};
   double rise_{0.0}, line_{0.0}, off_line_{0.0};
 };

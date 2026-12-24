@@ -145,6 +145,11 @@ TEST(StraightClimb, StoppedByTheMonitorTurnsToTheLineThenGivesWay)
   r.yaw = 0.2;                      // under turn_angle, so it would walk on into what stops it
   r.uphill = -0.2;
   EXPECT_DOUBLE_EQ(run(0.1, r, kWalk).wz, -0.6);
+  r.stopped = 0.0;                  // the turn ends the stop, and goes on to the line all the same
+  r.yaw = 0.1;
+  r.uphill = -0.1;
+  EXPECT_DOUBLE_EQ(run(0.5, r, kWalk).wz, -0.6);
+  r.stopped = 1.0;
   r.yaw = r.uphill = 0.0;
   run(0.2, r, kTurn);
   EXPECT_TRUE(run.rule.climbing());

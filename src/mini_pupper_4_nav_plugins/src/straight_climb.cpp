@@ -60,7 +60,7 @@ Command StraightClimb::step(const Input & in)
     if (!climbing_) {
       if (rise_ > p_.rise_on) {
         climbing_ = true;
-        low_ = false;
+        low_ = realign_ = false;
         held_ = 0.0;
         line_ = uphill;
       }
@@ -82,8 +82,11 @@ Command StraightClimb::step(const Input & in)
   }
   off_line_ = wrap(line_ - in.yaw);
   held_ += dt;
-  const bool stopped = in.stopped > p_.stopped_time;
-  if (held_ > p_.max_time || (stopped && std::fabs(off_line_) < kAligned)) {
+  // stopped by the collision monitor while pointing off the line: back to the line, all the way, although the turn itself
+  // ends the stop
+  const bool stopped = in.stopped > p_.stopped_time, aligned = std::fabs(off_line_) < kAligned;
+  realign_ = !aligned && (realign_ || stopped);
+  if (held_ > p_.max_time || (stopped && aligned)) {
     held_ = 0.0;                  // the robot is held, and not for being off the line: Nav2's turn
     pass_until_ = in.t + p_.pass_time;
   }
@@ -91,7 +94,7 @@ Command StraightClimb::step(const Input & in)
     return cmd;
   }
   changed_ = true;
-  if (std::fabs(off_line_) > (stopped ? kAligned : p_.turn_angle)) {
+  if (realign_ || std::fabs(off_line_) > p_.turn_angle) {
     return {0.0, 0.0, std::copysign(p_.angular_vel, off_line_)};
   }
   // along the line, also when the robot points a little off it: walking where it points, it would drift into a wall
