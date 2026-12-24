@@ -195,7 +195,7 @@ starts and targets as JSON.
 | `/joint_trajectory_controller/joint_trajectory` | `trajectory_msgs/JointTrajectory` | subscribed | Joint targets from the locomotion node; the first point is applied. |
 | `/mujoco/reset` | `std_msgs/Empty` | subscribed | Put the robot back at the start pose (lying if `spawn_pose` is set). |
 | `/mujoco/reset_pose` | `std_msgs/String` | subscribed | Put the robot back at the start point, standing (`""` or `stand`) or lying in one of `FALLEN_POSES`. |
-| `/mujoco/push` | `geometry_msgs/Vector3` | subscribed | Add `(x, y)` m/s to the body's velocity, in its heading frame (x forward, y left). |
+| `/mujoco/push` | `geometry_msgs/Vector3` | subscribed | Add `(x, y)` m/s to the body's velocity, in its heading frame (x forward, y left), and `z` rad/s to its turning (to the left). |
 | `/cmd_vel` | `geometry_msgs/Twist` | to the locomotion node | From Nav2 or teleop. |
 
 `scan_tilt_filter` removes beams that hit the floor or an obstacle below the
