@@ -369,9 +369,12 @@ TEST(StraightClimb, AimsAtTheMiddleBetweenTheWalls)
   EXPECT_NEAR(c.wz, -0.15, 1e-6);
   EXPECT_NEAR(std::atan2(c.vy, c.vx), -0.1, 1e-6);
   EXPECT_DOUBLE_EQ(c.vx, 0.12);
-  r.wall_left = 0.06;                 // the aim has a limit: no turn on the spot for it
+  r.yaw = 0.15;                       // off the line and off the middle: it steers more, but walks on
+  r.uphill = r.walls = -0.15;
+  r.wall_left = 0.06;
   r.wall_right = 0.28;
   c = run(0.1, r, kWalk);
   EXPECT_NEAR(run.rule.aim(), -0.2, 1e-9);
+  EXPECT_LT(run.rule.offLine(), -0.1);
   EXPECT_DOUBLE_EQ(c.vx, 0.12);
 }

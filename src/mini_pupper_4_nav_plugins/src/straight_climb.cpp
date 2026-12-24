@@ -192,10 +192,10 @@ Command StraightClimb::step(const Input & in)
   // the place between the walls: a foot beside a wall catches on the steps' edges there
   const double off = place(in);
   aim_ = std::clamp(p_.wall_steer * off, -p_.wall_aim, p_.wall_aim);
-  const double turn = off_line_ + aim_;
-  if (realign_ || std::fabs(turn) > p_.turn_angle) {
-    return {0.0, 0.0, std::copysign(p_.angular_vel, realign_ ? off_line_ : turn)};
+  if (realign_ || std::fabs(off_line_) > p_.turn_angle) {
+    return {0.0, 0.0, std::copysign(p_.angular_vel, off_line_)};
   }
+  const double turn = off_line_ + aim_;           // the aim only steers: a robot that stops to turn doesn't climb
   // along the line, also when the robot points a little off it: walking where it points, it would drift into a wall
   const double v = std::max(cmd.vx, p_.linear_vel);
   if (p_.wall_vel > 0.0) {
