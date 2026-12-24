@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: Apache-2.0
+#include "mini_pupper_4_nav_plugins/straight_climb_controller.hpp"
+
+#include <cmath>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "nav2_util/node_utils.hpp"
+#include "pluginlib/class_list_macros.hpp"
+#include "tf2/exceptions.h"
+#include "tf2/LinearMath/Matrix3x3.h"
+#include "tf2/LinearMath/Transform.h"
+#include "tf2/utils.hpp"
+#include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
+
+namespace mini_pupper_4_nav_plugins
+{
+
+StraightClimbController::StraightClimbController()
+: loader_("nav2_core", "nav2_core::Controller")
+{
+}
+
+void StraightClimbController::configure(
+  const rclcpp_lifecycle::LifecycleNode::WeakPtr & parent, std::string name,
+  std::shared_ptr<tf2_ros::Buffer> tf, std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap_ros)
+{
+  auto node = parent.lock();
+  if (!node) {
+    throw std::runtime_error("StraightClimbController: failed to lock the node");
+  }
+  logger_ = node->get_logger().get_child(name);
+  clock_ = node->get_clock();
+  tf_ = tf;
+  base_frame_ = costmap_ros->getBaseFrameID();
+
+  // the names are the primary controller's too (same plugin name), so ours start with climb_
+  const auto parameter = [&](const std::string & key, auto value) {
+      nav2_util::declare_parameter_if_not_declared(node, name + "." + key, rclcpp::ParameterValue(value));
+      node->get_parameter(name + "." + key, value);
+      return value;
+    };
+  StraightClimb::Parameters p;
+  p.rise_on = parameter("climb_rise_on", p.rise_on);
+  p.rise_off = parameter("climb_rise_off", p.rise_off);
+  p.linear_vel = parameter("climb_linear_vel", p.linear_vel);
+  p.angular_vel = parameter("climb_angular_vel", p.angular_vel);
+  p.turn_angle = parameter("climb_turn_angle", p.turn_angle);
+  p.max_time = parameter("climb_max_time", p.max_time);
+  p.pass_time = parameter("climb_pass_time", p.pass_time);
+  rule_ = StraightClimb(p);
+  foot_frames_ = parameter(
+    "climb_foot_frames", std::vector<std::string>{
+      "front_left_leg_lower_link", "front_right_leg_lower_link", "back_left_leg_lower_link",
+      "back_right_leg_lower_link"});
+  foot_offset_ = parameter("climb_foot_offset", std::vector<double>{0.04225, 0.04225, 0.0});
+  if (foot_frames_.size() != 4 || foot_offset_.size() != 3) {
+    throw std::runtime_error(
+            "StraightClimbController: climb_foot_frames takes 4 frames (front left, front right, back left, "
+            "back right) and climb_foot_offset 3 numbers");
+  }
+
+  const auto primary = parameter(
+    "primary_controller",
+    std::string("nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"));
+  primary_ = loader_.createSharedInstance(primary);       // throws, and the controller server says so, if there is none
+  primary_->configure(parent, name, tf, costmap_ros);
+
+  imu_sub_ = node->create_subscription<sensor_msgs::msg::Imu>(
+    "imu/data", rclcpp::SensorDataQoS().keep_last(1),
+    [this](sensor_msgs::msg::Imu::ConstSharedPtr m) {
+      std::lock_guard<std::mutex> lock(mutex_);
+      imu_ = std::move(m);
+    });
+  monitor_sub_ = node->create_subscription<nav2_msgs::msg::CollisionMonitorState>(
+    "collision_monitor_state", rclcpp::QoS(10),
+    [this](nav2_msgs::msg::CollisionMonitorState::ConstSharedPtr m) {
+      std::lock_guard<std::mutex> lock(mutex_);
+      const bool stop = m->action_type == nav2_msgs::msg::CollisionMonitorState::STOP;
+      if (stop && !stopped_) {
+        stopped_since_ = clock_->now();
+      }
+      stopped_ = stop;
+    });
+  state_pub_ = node->create_publisher<std_msgs::msg::Float32MultiArray>("straight_climb", rclcpp::QoS(10));
+  RCLCPP_INFO(
+    logger_, "StraightClimbController: up steps first straight up, then the path (%s)", primary.c_str());
+}
+
+void StraightClimbController::cleanup()
+{
+  primary_->cleanup();
+  primary_.reset();
+  imu_sub_.reset();
+  monitor_sub_.reset();
+  state_pub_.reset();
+}
+
+void StraightClimbController::activate()
+{
+  primary_->activate();
+  state_pub_->on_activate();
+}
+
+void StraightClimbController::deactivate()
+{
+  primary_->deactivate();
+  state_pub_->on_deactivate();
+}
+
+void StraightClimbController::setPlan(const nav_msgs::msg::Path & path)
+{
+  primary_->setPlan(path);        // comes with every replan, once a second: the climb goes on
+}
+
+bool StraightClimbController::cancel()
+{
+  return primary_->cancel();      // the primary controller runs in every pass, so it can slow down before a cancel
+}
+
+void StraightClimbController::setSpeedLimit(const double & speed_limit, const bool & percentage)
+{
+  primary_->setSpeedLimit(speed_limit, percentage);
+}
+
+void StraightClimbController::reset()
+{
+  primary_->reset();
+}
+
+bool StraightClimbController::readFeet(StraightClimb::Input & in)
+{
+  sensor_msgs::msg::Imu::ConstSharedPtr imu;
+  const rclcpp::Time now = clock_->now();
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    imu = imu_;
+    in.stopped = stopped_ ? (now - stopped_since_).seconds() : 0.0;
+  }
+  const auto age = [&](const builtin_interfaces::msg::Time & stamp) {
+      return (now - rclcpp::Time(stamp, clock_->get_clock_type())).seconds();
+    };
+  if (!imu || age(imu->header.stamp) > max_age_) {
+    RCLCPP_WARN_THROTTLE(logger_, *clock_, 5000, "no recent imu/data: steps are not noticed");
+    return false;
+  }
+  tf2::Quaternion q;
+  tf2::fromMsg(imu->orientation, q);
+  const tf2::Vector3 up = tf2::Matrix3x3(q).getRow(2);
+  in.up = {up.x(), up.y(), up.z()};
+  const tf2::Vector3 offset(foot_offset_[0], foot_offset_[1], foot_offset_[2]);
+  for (size_t i = 0; i < 4; ++i) {
+    geometry_msgs::msg::TransformStamped t;
+    try {
+      t = tf_->lookupTransform(base_frame_, foot_frames_[i], tf2::TimePointZero);
+    } catch (const tf2::TransformException & e) {
+      RCLCPP_WARN_THROTTLE(logger_, *clock_, 5000, "steps are not noticed: %s", e.what());
+      return false;
+    }
+    if (age(t.header.stamp) > max_age_) {
+      RCLCPP_WARN_THROTTLE(
+        logger_, *clock_, 5000, "steps are not noticed: %s is %.1f s old", foot_frames_[i].c_str(),
+        age(t.header.stamp));
+      return false;
+    }
+    tf2::Transform leg;
+    tf2::fromMsg(t.transform, leg);
+    const tf2::Vector3 foot = leg * offset;
+    in.feet[i] = {foot.x(), foot.y(), foot.z()};
+  }
+  return true;
+}
+
+geometry_msgs::msg::TwistStamped StraightClimbController::computeVelocityCommands(
+  const geometry_msgs::msg::PoseStamped & pose, const geometry_msgs::msg::Twist & velocity,
+  nav2_core::GoalChecker * goal_checker)
+{
+  auto out = primary_->computeVelocityCommands(pose, velocity, goal_checker);
+  StraightClimb::Input in;
+  if (!readFeet(in)) {
+    return out;
+  }
+  in.t = clock_->now().seconds();
+  in.yaw = tf2::getYaw(pose.pose.orientation);
+  in.command = {out.twist.linear.x, out.twist.linear.y, out.twist.angular.z};
+  const bool was = rule_.climbing(), was_changed = rule_.changed();
+  const Command c = rule_.step(in);
+  if (rule_.climbing() != was || rule_.changed() != was_changed) {
+    RCLCPP_INFO(
+      logger_, "%s, commands %s (front feet %+.0f mm, line %+.0f deg)", rule_.climbing() ? "climbing" : "level",
+      rule_.changed() ? "replaced" : "passed", 1000.0 * rule_.rise(), 180.0 / M_PI * rule_.offLine());
+  }
+  std_msgs::msg::Float32MultiArray state;
+  state.data = {rule_.climbing() ? 1.0f : 0.0f, static_cast<float>(1000.0 * rule_.rise()),
+    static_cast<float>(180.0 / M_PI * rule_.offLine()), rule_.changed() ? 1.0f : 0.0f};
+  state_pub_->publish(state);
+  out.twist.linear.x = c.vx;
+  out.twist.linear.y = c.vy;
+  out.twist.angular.z = c.wz;
+  return out;
+}
+
+}  // namespace mini_pupper_4_nav_plugins
+
+PLUGINLIB_EXPORT_CLASS(mini_pupper_4_nav_plugins::StraightClimbController, nav2_core::Controller)

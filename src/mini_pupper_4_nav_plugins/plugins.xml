@@ -6,5 +6,8 @@
     <class type="mini_pupper_4_nav_plugins::MapGoalChecker" base_class_type="nav2_core::GoalChecker">
       <description>Arrival on the robot's newest pose in the map frame (SLAM), confirmed by a correction from SLAM</description>
     </class>
+    <class type="mini_pupper_4_nav_plugins::StraightClimbController" base_class_type="nav2_core::Controller">
+      <description>Around another controller (primary_controller): up a step or stairs first straight up, then the path</description>
+    </class>
   </library>
 </class_libraries>

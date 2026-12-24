@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: Apache-2.0
+#ifndef MINI_PUPPER_4_NAV_PLUGINS__STRAIGHT_CLIMB_HPP_
+#define MINI_PUPPER_4_NAV_PLUGINS__STRAIGHT_CLIMB_HPP_
+
+#include <array>
+#include <deque>
+
+namespace mini_pupper_4_nav_plugins
+{
+
+struct Vec3
+{
+  double x{0.0}, y{0.0}, z{0.0};
+};
+
+struct Command
+{
+  double vx{0.0}, vy{0.0}, wz{0.0};
+};
+
+// Up a step or stairs: first straight up, then the path's curve. The rule alone, without ROS (StraightClimbController
+// feeds it).
+//
+// While the front feet stand higher than the hind feet, a walking or turning command is replaced by what a goal straight
+// up the stairs would get: forward along the uphill line, or a turn on the spot back to it when the robot is far off.
+// When the hind feet are up too, commands pass again.
+//
+// The rise is the height of the lower front foot over the lower hind foot, seen level, averaged over `window`. A walking
+// robot always has a foot of each pair on the ground, so this is the ground's rise under the feet, whatever the body does:
+// about 0 on a flat floor, and the height of the last step until the hind feet have climbed it. A slope across the robot
+// doesn't count.
+class StraightClimb
+{
+public:
+  struct Parameters
+  {
+    double rise_on{0.008};        // m
+    double rise_off{0.005};       // m, for off_time
+    double off_time{0.3};         // s
+    double window{1.0};           // s, about two steps of the gait
+    double linear_vel{0.12};      // m/s
+    double angular_vel{0.6};      // rad/s, turning back to the line on the spot
+    double turn_angle{0.3};       // rad off the line from which it turns on the spot
+    double gain{1.5};             // rad/s per rad, walking
+    double max_steer{0.3};        // rad/s, walking
+    double line_time{1.0};        // s: how fast gravity corrects the line
+    double max_time{20.0};        // s of holding the line, after which the commands pass for pass_time
+    double pass_time{4.0};        // s
+    double stopped_time{0.5};     // s: stopped by the collision monitor for longer than this
+  };
+
+  struct Input
+  {
+    double t{0.0};                // s
+    std::array<Vec3, 4> feet;     // front left, front right, back left, back right, in the body's frame (m)
+    Vec3 up;                      // the world's up in the body's frame, a unit vector
+    double yaw{0.0};              // the robot's heading in a frame that doesn't jump (rad)
+    Command command;
+    double stopped{0.0};          // s for which the collision monitor has been stopping the robot
+  };
+
+  StraightClimb() = default;
+  explicit StraightClimb(const Parameters & parameters)
+  : p_(parameters) {}
+
+  // The command to send. `changed()` tells whether it's another one than the input's.
+  Command step(const Input & in);
+  void reset() {*this = StraightClimb(p_);}
+
+  bool climbing() const {return climbing_;}
+  bool changed() const {return changed_;}
+  double rise() const {return rise_;}             // m
+  double offLine() const {return off_line_;}      // rad, + when the line is to the left
+
+private:
+  struct Sample
+  {
+    double t, rise, up_x, up_y;                   // up_x, up_y: the uphill vector in the frame of `yaw`
+  };
+
+  Parameters p_;
+  std::deque<Sample> samples_;
+  bool climbing_{false}, changed_{false}, walking_{false}, low_{false};
+  double last_t_{0.0}, low_since_{0.0}, held_{0.0}, pass_until_{-1e18};
+  double rise_{0.0}, line_{0.0}, off_line_{0.0};
+};
+
+}  // namespace mini_pupper_4_nav_plugins
+
+#endif  // MINI_PUPPER_4_NAV_PLUGINS__STRAIGHT_CLIMB_HPP_
