@@ -18,7 +18,7 @@
 namespace mini_pupper_4_nav_plugins
 {
 
-// A Nav2 controller around another one (`primary_controller`), as Nav2's rotation shim is. The primary controller follows
+// A Nav2 controller around another one (`climb_primary_controller`), as Nav2's rotation shim is. The primary controller follows
 // the path; while the robot climbs a step or stairs, StraightClimb replaces its command. The feet come from TF (the joint
 // angles), the attitude from the IMU: the pose a controller is given is flat.
 class StraightClimbController : public nav2_core::Controller
@@ -60,7 +60,7 @@ private:
   std::mutex mutex_;                              // the subscriptions run in the node's own thread
   sensor_msgs::msg::Imu::ConstSharedPtr imu_;
   bool stopped_{false};
-  rclcpp::Time stopped_since_;
+  rclcpp::Time stopped_since_, last_pass_{0, 0, RCL_ROS_TIME};
   rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_sub_;
   rclcpp::Subscription<nav2_msgs::msg::CollisionMonitorState>::SharedPtr monitor_sub_;
   rclcpp_lifecycle::LifecyclePublisher<std_msgs::msg::Float32MultiArray>::SharedPtr state_pub_;

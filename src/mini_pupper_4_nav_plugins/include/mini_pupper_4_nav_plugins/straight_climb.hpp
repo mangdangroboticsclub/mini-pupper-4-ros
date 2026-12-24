@@ -44,10 +44,11 @@ public:
     double turn_angle{0.3};       // rad off the line from which it turns on the spot
     double gain{1.5};             // rad/s per rad, walking
     double max_steer{0.3};        // rad/s, walking
-    double line_time{1.0};        // s: how fast gravity corrects the line
-    double max_time{20.0};        // s of holding the line, after which the commands pass for pass_time
+    double line_time{1.0};        // s: how fast gravity corrects the line at first; later the line is the climb's average
+    double max_time{60.0};        // s of holding the line, after which the commands pass for pass_time
     double pass_time{4.0};        // s
     double stopped_time{0.5};     // s: stopped by the collision monitor for longer than this
+    double forget_time{3.0};      // s without a command (a new goal, say), after which a climb starts afresh
   };
 
   struct Input

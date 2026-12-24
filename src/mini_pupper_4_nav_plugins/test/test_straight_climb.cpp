@@ -156,10 +156,30 @@ TEST(StraightClimb, StoppedByTheMonitorTurnsToTheLineThenGivesWay)
   EXPECT_FALSE(run.rule.changed());
 }
 
+TEST(StraightClimb, KeepsTheLineOfTheClimbWhenTwisted)
+{
+  Walk run;
+  run(10.0, onStairs(), kWalk);
+  Robot r = onStairs();
+  r.yaw = 1.0;                      // twisted by a slip: uphill is felt where the nose points
+  run(5.0, r, kWalk);
+  EXPECT_LT(run.rule.offLine(), -0.5);
+}
+
+TEST(StraightClimb, ANewGoalStartsAfresh)
+{
+  Walk run;
+  run(2.0, onStairs(), kTurn);
+  run.t += 5.0;
+  run(0.1, Robot(), kTurn);
+  EXPECT_FALSE(run.rule.climbing());
+  EXPECT_FALSE(run.rule.changed());
+}
+
 TEST(StraightClimb, PassesForAWhileWhenHeldForLong)
 {
   Walk run;
-  run(19.0, onStairs(), kTurn);
+  run(59.0, onStairs(), kTurn);
   EXPECT_TRUE(run.rule.changed());
   run(3.0, onStairs(), kTurn);
   EXPECT_FALSE(run.rule.changed());

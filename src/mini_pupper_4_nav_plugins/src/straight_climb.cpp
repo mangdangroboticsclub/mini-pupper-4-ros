@@ -34,6 +34,11 @@ Command StraightClimb::step(const Input & in)
     walking_ = false;
     return cmd;
   }
+  if (in.t - last_t_ > p_.forget_time || in.t < last_t_) {
+    samples_.clear();
+    climbing_ = false;
+    pass_until_ = -1e18;
+  }
   const double dt = walking_ ? std::clamp(in.t - last_t_, 0.0, 0.5) : 0.0;
   walking_ = true;
   last_t_ = in.t;
@@ -73,7 +78,8 @@ Command StraightClimb::step(const Input & in)
     } else {
       low_ = false;
       if (tilt > kClearTilt && rise_ > p_.rise_on) {
-        line_ = wrap(line_ + wrap(uphill - line_) * std::min(1.0, dt / p_.line_time));
+        // the average over the climb: a robot that gets twisted later feels "uphill" where its nose points
+        line_ = wrap(line_ + wrap(uphill - line_) * std::min(1.0, dt / std::max(p_.line_time, held_)));
       }
     }
   }

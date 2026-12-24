@@ -65,7 +65,7 @@ void StraightClimbController::configure(
   }
 
   const auto primary = parameter(
-    "primary_controller",
+    "climb_primary_controller",      // not "primary_controller": the rotation shim reads that one
     std::string("nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"));
   primary_ = loader_.createSharedInstance(primary);       // throws, and the controller server says so, if there is none
   primary_->configure(parent, name, tf, costmap_ros);
@@ -139,6 +139,11 @@ bool StraightClimbController::readFeet(StraightClimb::Input & in)
   {
     std::lock_guard<std::mutex> lock(mutex_);
     imu = imu_;
+    // the monitor reports changes only, so a stop from before a pause may be over
+    if (stopped_ && (last_pass_.nanoseconds() == 0 || (now - last_pass_).seconds() > 1.0)) {
+      stopped_since_ = now;
+    }
+    last_pass_ = now;
     in.stopped = stopped_ ? (now - stopped_since_).seconds() : 0.0;
   }
   const auto age = [&](const builtin_interfaces::msg::Time & stamp) {
@@ -150,7 +155,11 @@ bool StraightClimbController::readFeet(StraightClimb::Input & in)
   }
   tf2::Quaternion q;
   tf2::fromMsg(imu->orientation, q);
-  const tf2::Vector3 up = tf2::Matrix3x3(q).getRow(2);
+  if (!(std::fabs(q.length2() - 1.0) < 0.1)) {        // also true for a NaN
+    RCLCPP_WARN_THROTTLE(logger_, *clock_, 5000, "imu/data has no orientation: steps are not noticed");
+    return false;
+  }
+  const tf2::Vector3 up = tf2::Matrix3x3(q.normalized()).getRow(2);
   in.up = {up.x(), up.y(), up.z()};
   const tf2::Vector3 offset(foot_offset_[0], foot_offset_[1], foot_offset_[2]);
   for (size_t i = 0; i < 4; ++i) {

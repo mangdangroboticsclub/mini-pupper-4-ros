@@ -91,7 +91,7 @@ controller_server:
       # Up steps first straight up, then the path (mini_pupper_4_nav_plugins). Around Regulated Pure Pursuit: the robot walks
       # forward toward a point a little ahead on the path, steering as it goes. No sideways walking and always at 0.12 m/s.
       plugin: "mini_pupper_4_nav_plugins::StraightClimbController"
-      primary_controller: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      climb_primary_controller: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
       desired_linear_vel: 0.12   # 0.10 in nav2_rl_robot.yaml
       lookahead_dist: 0.12   # short, to cut corners less
       min_lookahead_dist: 0.10

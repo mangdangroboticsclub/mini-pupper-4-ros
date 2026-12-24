@@ -91,13 +91,14 @@ wrong. SLAM Toolbox corrects at its `minimum_travel_distance` only with
 ## StraightClimbController
 
 `mini_pupper_4_nav_plugins::StraightClimbController` takes steps straight. It
-is a controller around another one (`primary_controller`), as Nav2's rotation
+is a controller around another one (`climb_primary_controller`), as Nav2's rotation
 shim is. The primary controller follows the path. A path follower turns as soon
 as the path does, also while the hind feet are still on the stairs, and a legged
 robot that turns there gets stuck on the last step. So while the front feet
 stand higher than the hind feet, this controller sends the robot straight up
 instead: forward along the uphill line, or a turn on the spot back to it when it
-is far off. When the hind feet are up too, the path has its turn.
+is far off. When the hind feet are up too, the path has its turn. The line is
+gravity's, averaged over the climb and held in the odometry's frame.
 
 The feet's positions come from TF (the joint angles) and are seen level through
 the IMU. The rise is the height of the lower front foot over the lower hind foot,
@@ -112,20 +113,20 @@ controller_server:
     controller_plugins: ["FollowPath"]
     FollowPath:
       plugin: "mini_pupper_4_nav_plugins::StraightClimbController"
-      primary_controller: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
+      climb_primary_controller: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
       desired_linear_vel: 0.12     # the primary controller's parameters stay where they are
 ```
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
-| `primary_controller` | Regulated Pure Pursuit | the controller that follows the path |
+| `climb_primary_controller` | Regulated Pure Pursuit | the controller that follows the path |
 | `climb_rise_on` | `0.008` | metres the front feet stand higher than the hind feet when a climb begins |
 | `climb_rise_off` | `0.005` | metres under which it ends, after 0.3 s |
 | `climb_linear_vel` | `0.12` | m/s, the slowest walk up |
 | `climb_lateral_vel` | `0.0` | m/s, the fastest step sideways: with it the robot walks along the line although it points a little off it |
 | `climb_angular_vel` | `0.6` | rad/s, the turn on the spot back to the line |
 | `climb_turn_angle` | `0.3` | radians off the line from which it turns on the spot |
-| `climb_max_time` | `20.0` | seconds of climbing after which the primary controller gets a turn |
+| `climb_max_time` | `60.0` | seconds of climbing after which the primary controller gets a turn |
 | `climb_pass_time` | `4.0` | seconds of that turn |
 | `climb_foot_frames` | `front_left_leg_lower_link`, ... | the TF frames that carry the feet: front left, front right, back left, back right |
 | `climb_foot_offset` | `[0.04225, 0.04225, 0.0]` | metres, the foot in each of these frames |
