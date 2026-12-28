@@ -99,6 +99,11 @@ stand higher than the hind feet, this controller sends the robot straight up
 instead: forward along the uphill line, or a turn on the spot back to it when it
 is far off. When the hind feet are up too, the path has its turn.
 
+| What went wrong on stairs with a turn at the top | What fixes it |
+| --- | --- |
+| The robot turned with the path while its hind feet were still on the stairs, and got stuck on the last step. | Straight up until the hind feet are up, then the path. |
+| On the steps the walk swings to the left. A hind foot caught, and the robot kept correcting beside the wall. | `climb_line_offset: -0.17` aims 10 degrees to the right of straight up, `climb_lateral_vel: 0.08` steps sideways along that line although the nose points off it. |
+
 The line is gravity's, averaged over the climb.
 That's a rough direction, because a walking body leans: it can be 10 degrees and
 more off. With `climb_wall_line` the lidar corrects it: walls stand parallel or
@@ -160,7 +165,8 @@ line in degrees, command replaced (1 or 0); then the metres to the left and righ
 wall, the sideways step, the walls' direction from the nose and the aim off the
 line in degrees, and whether the line is the walls' (1 or 0).
 
-`nav2_rl_robot_climb.yaml` in `mini_pupper_4_bringup/config` uses it.
+`nav2_rl_robot_climb.yaml` in `mini_pupper_4_bringup/config` uses it with both settings;
+start the robot with `NAV=climb bash start_robot.sh`. The other settings above are off there.
 
 ## Build
 
