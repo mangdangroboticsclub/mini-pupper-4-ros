@@ -93,6 +93,7 @@ controller_server:
       plugin: "mini_pupper_4_nav_plugins::StraightClimbController"
       climb_primary_controller: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
       climb_lateral_vel: 0.08   # up steps along the line, also when the robot points a little off it
+      climb_line_offset: -0.17   # aim 10 degrees to the right of straight up: on steps the RL walker swings to the left
       desired_linear_vel: 0.12   # 0.10 in nav2_rl_robot.yaml
       lookahead_dist: 0.12   # short, to cut corners less
       min_lookahead_dist: 0.10
