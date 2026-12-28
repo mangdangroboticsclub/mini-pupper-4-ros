@@ -29,7 +29,7 @@ Visualization Manager:
     Reference Frame: <Fixed Frame>
     Value: true
   - Class: rviz_default_plugins/RobotModel
-    Name: Mini Pupper 4+
+    Name: Mini Pupper 4P
     Enabled: true
     Description Source: Topic
     Description Topic:
