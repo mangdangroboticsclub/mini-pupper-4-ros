@@ -206,7 +206,9 @@ layers are the same as in simulation, with these differences:
   tree (at 20 ms the busy Pi missed it and every recovery failed at once); the
   RL walker's file walks at 0.10 m/s. `config/nav2_rl_robot_fast.yaml` walks at
   0.12 m/s, `config/nav2_rl_robot_steady.yaml` also keeps that speed near walls,
-  in curves and near the goal, for a course with steps, and
+  in curves and near the goal, for a course with steps,
+  `config/nav2_rl_robot_climb.yaml` also takes steps straight before the path
+  turns (`StraightClimbController`), for stairs with a turn at the top, and
   `config/nav2_rl_robot_slopes.yaml` is for a course with slopes: it never turns
   on the spot.
 
@@ -385,7 +387,8 @@ does. By default the laptop sends only `/goal_pose` and `/cmd_vel_smoothed`;
   `turn_test.py` and `count_publishers.py`.
 - `config/ekf.yaml`: the EKF's parameters.
 - `config/nav2_rl_robot.yaml`, `config/nav2_rl_robot_fast.yaml`,
-  `config/nav2_rl_robot_steady.yaml`, `config/nav2_rl_robot_slopes.yaml`,
+  `config/nav2_rl_robot_steady.yaml`, `config/nav2_rl_robot_climb.yaml`,
+  `config/nav2_rl_robot_slopes.yaml`,
   `config/nav2_classic_robot.yaml`: Nav2 on the robot.
 - `config/slam_robot.yaml`: SLAM Toolbox for narrow passages, on the robot and
   in simulation.

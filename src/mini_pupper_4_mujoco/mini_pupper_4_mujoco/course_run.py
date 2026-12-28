@@ -17,6 +17,10 @@ the direction of travel from the start.
 
     ros2 run mini_pupper_4_mujoco course_run --ros-args -p layout:=u_maze -p target:=goal -p out:=run1.json
 
+The goal is sent in the map's frame as it lies at the start: with odom:=fused the map starts at the odometry's heading, a
+few degrees off the robot's true one, which would move a goal at the course's far end by several centimetres. The JSON's
+``map_turned_deg`` is that angle, ``map_dist`` the distance to the goal by SLAM's pose at the end, ``dist`` the true one.
+
 Every run's JSON has ``held_s``: the longest stretch (simulated seconds) while the goal was active with the true speed
 under 0.01 m/s and the yaw rate under 0.05 rad/s (and ``held_from``, when it began). The robot's contact force on the
 walls is in the bridge's recording (``record``), not in this JSON.
@@ -32,6 +36,8 @@ from nav2_msgs.action import NavigateThroughPoses, NavigateToPose
 from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 from rclpy.node import Node
+from rclpy.time import Time
+from tf2_ros import Buffer, TransformException, TransformListener
 
 from . import course, scoring
 
@@ -75,6 +81,8 @@ class CourseRun(Node):
                                  f"(it has: {', '.join(targets)})")
             self.planar = targets[self.target]
         self.held = scoring.Held()
+        self.tf = Buffer()
+        self.listener = TransformListener(self.tf, self)
         self.goal_active = False
         self.route = None if self.planar else ROUTES.get(self.target)
         self.client = (ActionClient(self, NavigateThroughPoses, "navigate_through_poses") if self.route else
@@ -94,6 +102,15 @@ class CourseRun(Node):
         if not self.path or t - self.path[-1][0] >= 1.0:
             self.path.append((round(t, 2), round(p.x, 3), round(p.y, 3), round(p.z, 3)))
 
+    def map_pose(self):
+        """SLAM's pose of the robot (x, y, yaw), or None."""
+        try:
+            t = self.tf.lookup_transform("map", "base_link", Time()).transform
+        except TransformException:
+            return None
+        q = t.rotation
+        return t.translation.x, t.translation.y, math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+
     def passed(self):
         x, y, z, _ = self.pose
         if self.planar:
@@ -110,7 +127,21 @@ class CourseRun(Node):
             return res
         while self.pose is None and rclpy.ok():
             rclpy.spin_once(self, timeout_sec=0.2)
+        t_end = time.monotonic() + 5.0
+        while (at := self.map_pose()) is None and time.monotonic() < t_end:
+            rclpy.spin_once(self, timeout_sec=0.2)
+        truth = (self.pose[0], self.pose[1], self.yaw)
+        turned = scoring.wrap(at[2] - truth[2]) if at else 0.0
+        res["map_turned_deg"] = round(math.degrees(turned), 2) if at else None
+
+        def to_map(x, y, yaw):
+            if at is None:
+                return x, y, yaw
+            c, s, dx, dy = math.cos(turned), math.sin(turned), x - truth[0], y - truth[1]
+            return at[0] + c * dx - s * dy, at[1] + s * dx + c * dy, yaw + turned
+
         def pose(gx, gy, gyaw):
+            gx, gy, gyaw = to_map(gx, gy, gyaw)
             ps = PoseStamped()
             ps.header.frame_id = "map"
             ps.pose.position.x, ps.pose.position.y = gx, gy
@@ -162,6 +193,9 @@ class CourseRun(Node):
             handle.cancel_goal_async()
         if self.planar and self.pose:
             res["dist"] = round(math.hypot(self.pose[0] - self.planar[0], self.pose[1] - self.planar[1]), 3)
+            if (end := self.map_pose()) is not None:
+                mx, my, _ = to_map(*self.planar[:2], 0.0)
+                res["map_dist"] = round(math.hypot(end[0] - mx, end[1] - my), 3)
         res.update(sim_s=round((self.get_clock().now() - t0).nanoseconds * 1e-9, 1),
                    wall_s=round(time.monotonic() - wall0, 1), final=self.pose and [round(v, 3) for v in self.pose],
                    tilt_max=round(self.tilt_max, 1), path=self.path, held_s=round(self.held.longest, 2),

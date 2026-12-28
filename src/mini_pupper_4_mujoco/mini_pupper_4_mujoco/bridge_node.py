@@ -15,7 +15,7 @@ Subscribes
   /mujoco/reset_pose        std_msgs/String: put the robot back at the spawn point, standing ("" or "stand") or lying
                             in one of the fallen poses of ``sim.FALLEN_POSES`` (left, right, back, nose, midfall)
   /mujoco/push              geometry_msgs/Vector3: a push, (x, y) m/s added to the base's velocity in the body's yaw
-                            frame (x forward, y left); z is ignored
+                            frame (x forward, y left); z is rad/s added to its turning, to the left
 Parameters
   spawn_pose                "" (standing) or a fallen pose to start in, for testing the get-up
   imu_attitude              "simulator": the IMU's true orientation; "filter": the orientation the robot can estimate,
@@ -147,10 +147,10 @@ class Bridge(Node):
             self.pending_reset = pose
 
     def on_push(self, msg: Vector3):
-        if not (math.isfinite(msg.x) and math.isfinite(msg.y)):
+        if not (math.isfinite(msg.x) and math.isfinite(msg.y) and math.isfinite(msg.z)):
             return
         with self.lock:
-            self.pending_push = (float(msg.x), float(msg.y))
+            self.pending_push = (float(msg.x), float(msg.y), float(msg.z))
 
     def reset_to(self, pose: str):
         """Reset the robot; the simulated time goes on (/clock never jumps back)."""
@@ -181,7 +181,7 @@ class Bridge(Node):
                 self.get_logger().info(f"reset to {rst or 'standing'} at {self.spawn}")
             if push is not None:
                 sim.push(*push)
-                self.get_logger().info(f"push {push} m/s (body yaw frame) at sim {sim.t:.2f} s")
+                self.get_logger().info(f"push {push} (m/s forward and left, rad/s to the left) at sim {sim.t:.2f} s")
             if tgt is not None:
                 sim.set_joint_targets(tgt)
             sim.step(5)                                     # 5 ms of physics per round

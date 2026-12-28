@@ -6,7 +6,8 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 find_package(ament_cmake REQUIRED)
-set(deps rclcpp rclcpp_lifecycle nav2_core nav2_controller nav2_util geometry_msgs nav_msgs rcl_interfaces angles
+set(deps rclcpp rclcpp_lifecycle nav2_core nav2_controller nav2_costmap_2d nav2_util nav2_msgs geometry_msgs nav_msgs
+  rcl_interfaces sensor_msgs std_msgs angles
   tf2 tf2_ros tf2_geometry_msgs pluginlib)
 foreach(dep ${deps})
   find_package(${dep} REQUIRED)
@@ -14,7 +15,9 @@ endforeach()
 
 add_library(${PROJECT_NAME} SHARED
   src/map_progress_checker.cpp
-  src/map_goal_checker.cpp)
+  src/map_goal_checker.cpp
+  src/straight_climb.cpp
+  src/straight_climb_controller.cpp)
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
@@ -30,6 +33,12 @@ install(TARGETS ${PROJECT_NAME}
   RUNTIME DESTINATION bin)
 install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
 install(FILES plugins.xml DESTINATION share/${PROJECT_NAME})
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_straight_climb test/test_straight_climb.cpp src/straight_climb.cpp)
+  target_include_directories(test_straight_climb PRIVATE include)
+endif()
 
 ament_export_include_directories(include/${PROJECT_NAME})
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)

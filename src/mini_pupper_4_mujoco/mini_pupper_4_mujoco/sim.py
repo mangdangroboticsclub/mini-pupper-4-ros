@@ -159,13 +159,15 @@ class Sim:
         self.bank.set_targets(self.stand_targets)
         return z
 
-    def push(self, dvx: float, dvy: float):
-        """Add (dvx, dvy) m/s, in the body's yaw frame (x forward, y left), to the base's velocity."""
+    def push(self, dvx: float, dvy: float, dwz: float = 0.0):
+        """Add (dvx, dvy) m/s, in the body's yaw frame (x forward, y left), to the base's velocity, and dwz rad/s
+        (to the left) to its turning about the vertical."""
         R = self.d.xmat[self.base].reshape(3, 3)
         yaw = math.atan2(R[1, 0], R[0, 0])
         c, s = math.cos(yaw), math.sin(yaw)
         self.d.qvel[0] += c * dvx - s * dvy
         self.d.qvel[1] += s * dvx + c * dvy
+        self.d.qvel[3:6] += R.T @ np.array([0.0, 0.0, dwz])     # a free joint's angular velocity is in the body's frame
 
     def set_joint_targets(self, q12):
         """Joint angles in the order of JOINT_NAMES (per leg: hip, upper, lower) -> servo targets through the rod."""

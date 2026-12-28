@@ -211,6 +211,7 @@ def _maze_course(name: str, obstacles: bool = True, bumps: bool = True, stairs: 
         targets = {"platform_north": (0.55, 0.15, TARGET_R, math.pi / 2)}   # the platform's far end, facing up its passage
         if stairs:
             targets["platform_low"] = (0.55, -0.10, TARGET_R, 0.0)            # the platform, facing along it
+            targets["start"] = (-0.55, -0.19, TARGET_R, math.pi / 2)          # back down, to where left_bottom_north starts
             return Layout(name, walls, STARTS, targets, True,
                           (("left_top", "platform_low"), ("left_bottom_north", "platform_low")), bumps=False,
                           stairs=tuple(stairs), room=True, pillars=tuple(pillars),
